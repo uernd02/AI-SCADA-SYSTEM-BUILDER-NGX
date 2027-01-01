@@ -4,6 +4,24 @@
 // Strictly uses CSS variables from /css/tokens.css & classes from /css/workstation.css.
 // Zero business logic: all validation, interlocks, RBAC, and PLC writes happen on the backend API.
 
+import { createRecipesApiClient } from './presentation/apiClient.js';
+import { renderMatrixTabHtml } from './presentation/matrixView.js';
+import { renderCompareModalHtml } from './presentation/compareView.js';
+import { renderScalingModalHtml } from './presentation/scalingModal.js';
+import {
+  renderHandshakeModalHtml,
+  renderBulkCsvModalHtml,
+  renderRollbackModalHtml,
+} from './presentation/handshakeModal.js';
+import {
+  renderInternalTagsModalHtml,
+  renderTagTableTabHtml,
+  parseTagTableMeta,
+  encodeTagTableDesc,
+} from './presentation/internalTagsModal.js';
+import { renderEngineeringWorkbenchHtml } from './presentation/engineeringWorkbenchView.js';
+import { renderOperatorRecipeViewHtml } from './presentation/recipeViewControl.js';
+
 const mountedInstances = new WeakMap();
 
 const INTERLOCK_OPERATORS = ['==', '!=', '<', '<=', '>', '>='];
@@ -15,6 +33,7 @@ const OPERATOR_ROLE_TITLE = 'Requires Operator, Engineer, or Publisher role';
 
 function normalizeRole(rawRole) {
   const r = String(rawRole || '').trim().toLowerCase();
+  if (r === 'administrator') return 'admin';
   return VALID_ROLES.has(r) ? r : 'viewer';
 }
 
@@ -307,8 +326,16 @@ export async function renderModule(pane, ctx = {}) {
 
   const apiBase = String(ctx?.apiBase || '/api/modules/recipes').replace(/\/+$/, '');
   const projectId = String(ctx?.projectId || '').trim();
-  const actor = String(ctx?.actor || '').trim();
-  const rawRole = String(ctx?.role || '').trim();
+  const actor = String(ctx?.actor || ctx?.user?.username || ctx?.user?.name || '').trim();
+  const isAdminFlag = Boolean(
+    ctx?.isAdmin === true ||
+    ctx?.user?.is_admin === true ||
+    ctx?.user?.is_admin === 1 ||
+    ctx?.user?.isAdmin === true
+  );
+  const rawRole = isAdminFlag
+    ? 'admin'
+    : String(ctx?.role || ctx?.user?.roleName || ctx?.user?.role || '').trim();
   const role = normalizeRole(rawRole);
   const canOperate = ['operator', 'engineer', 'publisher', 'admin'].includes(role);
   const canEngineer = ['engineer', 'publisher', 'admin'].includes(role);
@@ -326,7 +353,8 @@ export async function renderModule(pane, ctx = {}) {
     role,
     canOperate,
     canEngineer,
-    activeTab: 'console', // 'console' | 'recipes' | 'templates' | 'executions'
+    activeTab: 'tags', // 'tags' (Step 1) | 'studio' (Step 2) | 'console' (Step 3) | 'matrix' | 'executions'
+    initialTabPicked: false,
     busy: false,
     loadingInitial: true,
     error: '',
@@ -336,10 +364,44 @@ export async function renderModule(pane, ctx = {}) {
     tagsCtx: { writableTags: [], allTags: [], connectedDevices: [], entitlementsEnforced: false },
     templates: [],
     recipes: [],
+    internalTags: [],
     // Tab 1: Operator Console
     selectedTemplateId: '',
     selectedRecipeId: '',
+    matrixTemplateId: '',
     batchCode: '',
+    rvViewMode: 'simple',
+    rvIoScope: 'recipe',
+    rvSyncTags: true,
+    rvIsNewBuffer: false,
+    rvBlankInitial: true,
+    rvDirty: false,
+    rvComboOpen: false,
+    rvSelectedRowIdx: 0,
+    rvRecordNameInput: '',
+    rvRecordNumInput: '',
+    rvBufferValues: null,
+    rvStatusMsg: 'Ready',
+    // HMI Tags tab state
+    tagTableFilter: 'all',
+    tagTableActiveTable: '__all__',
+    tagTableCustomTables: [],
+    tagTableNewTableName: '',
+    tagTableEditingId: '',
+    tagTableEditingForm: null,
+    tagTableForm: { tagName: '', dataType: 'integer', unit: '', minValue: '', maxValue: '', currentValue: '0' },
+    // Engineering Studio tab (Step 2)
+    engSelectedTemplateId: '',
+    engActiveSubTab: 'elements',
+    engHandshakeMap: {},
+    engPendingRecipe: null,
+    engEditingElemKey: '',
+    engEditingElemDraft: null,
+    engInlineTplDraft: { templateNumber: '', name: '', displayName: '' },
+    engInlineElemDraft: { paramKey: '', tagName: '', label: '', dataType: 'integer', unit: '', defaultValue: '0', minValue: '-32768', maxValue: '32767', tolerance: '0' },
+    engInlineRecDraft: { name: '', code: '', values: {} },
+    engEditingRecordId: '',
+    engEditingValues: null,
     preview: null,
     previewLoading: false,
     previewInFlight: false,
@@ -386,43 +448,19 @@ export async function renderModule(pane, ctx = {}) {
     return headers;
   }
 
+  const apiClient = createRecipesApiClient({
+    apiBase: state.apiBase,
+    projectId: state.projectId,
+    signal: state.abortController.signal,
+    getHeaders: buildHeaders,
+  });
+
   function buildUrl(subPath, params = {}) {
-    const qs = new URLSearchParams();
-    if (state.projectId) qs.set('projectId', state.projectId);
-    for (const [k, v] of Object.entries(params)) {
-      if (v !== undefined && v !== null && String(v) !== '') {
-        qs.set(k, String(v));
-      }
-    }
-    const qStr = qs.toString();
-    return `${state.apiBase}${subPath}${qStr ? `?${qStr}` : ''}`;
+    return apiClient.buildUrl(subPath, params);
   }
 
-  async function apiJson(subPath, { method = 'GET', params = {}, body = undefined } = {}) {
-    const opts = {
-      method,
-      credentials: 'same-origin',
-      signal: state.abortController.signal,
-      headers: buildHeaders(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-    };
-    if (body !== undefined) {
-      opts.body = JSON.stringify(state.projectId ? { ...body, projectId: state.projectId } : body);
-    }
-    const res = await fetch(buildUrl(subPath, params), opts);
-    let data = {};
-    try {
-      data = await res.json();
-    } catch {
-      data = {};
-    }
-    if (!res.ok || data.ok === false) {
-      const err = new Error(data.error || `Request failed (HTTP ${res.status})`);
-      err.status = res.status;
-      err.code = data.code || '';
-      err.data = data;
-      throw err;
-    }
-    return data;
+  async function apiJson(subPath, opts = {}) {
+    return apiClient.requestJson(subPath, opts);
   }
 
   function toast(msg) {
@@ -507,9 +545,11 @@ export async function renderModule(pane, ctx = {}) {
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div class="seg-group" role="tablist" aria-label="Recipes Sections">
-            <button type="button" class="seg-btn active" data-rec-tab="console" role="tab">Operator Console</button>
-            <button type="button" class="seg-btn" data-rec-tab="recipes" role="tab">Recipes &amp; Versions</button>
-            <button type="button" class="seg-btn" data-rec-tab="templates" role="tab">Templates &amp; Tag Mapping</button>
+            <button type="button" class="seg-btn" data-rec-tab="tags" role="tab">1. HMI Tags</button>
+            <button type="button" class="seg-btn" data-rec-tab="studio" role="tab">2. Recipes</button>
+            <button type="button" class="seg-btn" data-rec-tab="console" role="tab">3. Recipe View</button>
+            <span style="width:1px;height:18px;background:var(--border-subtle);margin:0 2px;align-self:center;" aria-hidden="true"></span>
+            <button type="button" class="seg-btn" data-rec-tab="matrix" role="tab">Data Matrix</button>
             <button type="button" class="seg-btn" data-rec-tab="executions" role="tab">Execution History</button>
           </div>
           <button type="button" class="btn sm" data-rec-action="refresh">Refresh</button>
@@ -553,25 +593,46 @@ export async function renderModule(pane, ctx = {}) {
     if (state.templates.length === 0) {
       state.selectedTemplateId = '';
       state.selectedRecipeId = '';
+      state.rvBufferValues = null;
+      state.rvRecordNameInput = '';
+      state.rvRecordNumInput = '';
       state.preview = null;
       return;
     }
     if (!state.templates.some((t) => t.id === state.selectedTemplateId)) {
       state.selectedTemplateId = state.templates[0].id;
+      state.rvBufferValues = null;
+    }
+    const tpl = getTemplateById(state.selectedTemplateId);
+    if (state.rvBlankInitial || state.rvIsNewBuffer) {
+      state.selectedRecipeId = '';
+      if (!state.rvBufferValues && tpl) {
+        state.rvBufferValues = buildDefaultRecipeValuesMap(tpl);
+      }
+      if (!state.rvStatusMsg) state.rvStatusMsg = 'Ready';
+      return;
     }
     const tplRecipes = state.recipes.filter((r) => r.templateId === state.selectedTemplateId);
     if (tplRecipes.length === 0) {
       state.selectedRecipeId = '';
+      if (!state.rvBufferValues && tpl) {
+        state.rvBufferValues = buildDefaultRecipeValuesMap(tpl);
+      }
       state.preview = null;
       return;
     }
-    if (!tplRecipes.some((r) => r.id === state.selectedRecipeId)) {
-      const tpl = getTemplateById(state.selectedTemplateId);
-      const preferred =
+    let rec = tplRecipes.find((r) => r.id === state.selectedRecipeId) || null;
+    if (!rec) {
+      rec =
         (tpl?.activeRecipeId && tplRecipes.find((r) => r.id === tpl.activeRecipeId)) ||
         tplRecipes.find((r) => r.status === 'APPROVED') ||
         tplRecipes[0];
-      state.selectedRecipeId = preferred?.id || '';
+      state.selectedRecipeId = rec?.id || '';
+    }
+    if (rec && !state.rvDirty) {
+      state.rvRecordNameInput = rec.name || '';
+      state.rvRecordNumInput = rec.recordNumber !== null && rec.recordNumber !== undefined ? String(rec.recordNumber) : '';
+      state.rvBufferValues = { ...(rec.valuesMap || {}) };
     }
   }
 
@@ -591,15 +652,18 @@ export async function renderModule(pane, ctx = {}) {
         ? `${connected.length} connected PLC/device(s)`
         : '0 connected PLC/devices';
       const alarmTxt = critCount > 0 ? ` · ${critCount} CRITICAL ALARM(S)` : '';
-      subtitleEl.textContent = `Project: ${projName} · Mode: ${modeLabel} · ${devSummary} · ${writableCount} writable setpoint tag(s)${alarmTxt}`;
+      subtitleEl.textContent = `Project: ${projName} · Mode: ${modeLabel} · ${devSummary} · ${writableCount} tag(s)${alarmTxt}`;
     }
 
     if (noTagsBannerEl) {
-      if (!state.loadingInitial && writableCount === 0) {
+      if (!state.loadingInitial && writableCount === 0 && state.activeTab !== 'tags') {
         noTagsBannerEl.innerHTML = `
           <div class="mod-rec-warn-banner">
-            <span>No writable tags are currently available for Recipes. Configure at least one <strong>read-write</strong> or <strong>write</strong> tag in Communication Setup (and check Feature Tag Entitlements if enforced).</span>
-            <button type="button" class="btn sm primary" data-rec-action="open-comm">Open Comm Setup</button>
+            <span>No tags configured yet. Add an <strong>&lt;Internal tag&gt;</strong> in <strong>HMI Tags</strong> or configure PLC tags in Communication &amp; Tags.</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn sm primary" data-rec-tab-jump="tags">Open HMI Tags</button>
+              <button type="button" class="btn sm" data-rec-action="open-comm">Open Comm Setup</button>
+            </div>
           </div>
         `;
       } else {
@@ -781,6 +845,9 @@ export async function renderModule(pane, ctx = {}) {
             ` : ''}
           </div>
           <div class="mod-rec-actions">
+            ${ex?.id && ex?.direction === 'DOWNLOAD' && (status === 'PARTIAL' || status === 'FAILED') && canOperate
+              ? `<button type="button" class="btn sm warn" data-rec-action="open-rollback" data-rec-id="${esc(ex.id)}">Rollback Previous Values</button>`
+              : ''}
             ${ex?.id ? `<button type="button" class="btn sm" data-rec-action="inspect-execution" data-rec-id="${esc(ex.id)}">Inspect Steps</button>` : ''}
             <button type="button" class="btn sm" data-rec-action="dismiss-exec-banner">Dismiss</button>
           </div>
@@ -897,118 +964,250 @@ export async function renderModule(pane, ctx = {}) {
     `;
   }
 
+  function defaultBoundsForType(dt, meta = null) {
+    const hasMin = meta && meta.writeMin !== null && meta.writeMin !== undefined && meta.writeMin !== '';
+    const hasMax = meta && meta.writeMax !== null && meta.writeMax !== undefined && meta.writeMax !== '';
+    return {
+      minValue: hasMin ? meta.writeMin : (dt === 'integer' ? -32768 : null),
+      maxValue: hasMax ? meta.writeMax : (dt === 'integer' ? 32767 : null),
+    };
+  }
+
+  function computeNextRecordNumber(templateId) {
+    const nums = state.recipes
+      .filter((r) => r.templateId === templateId)
+      .map((r) => Number(r.recordNumber))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    return nums.length > 0 ? Math.max(...nums) + 1 : 1;
+  }
+
+  async function syncInternalTagsToValues(tpl, valuesMap) {
+    if (!state.rvSyncTags || !canOperate || !tpl) return;
+    const params = Array.isArray(tpl.parameters) ? tpl.parameters : [];
+    const writes = [];
+    for (let i = 0; i < params.length; i++) {
+      const p = params[i];
+      const it = state.internalTags.find((x) => x.tagName === p.tagName);
+      if (!it) continue;
+      const val = valuesMap && Object.prototype.hasOwnProperty.call(valuesMap, p.paramKey)
+        ? valuesMap[p.paramKey]
+        : (p.defaultValue ?? 0);
+      writes.push(
+        apiJson(`/internal-tags/${encodeURIComponent(it.id)}/write`, {
+          method: 'POST',
+          body: { value: val },
+        }).catch(() => null)
+      );
+    }
+    if (writes.length > 0) {
+      await Promise.allSettled(writes);
+    }
+  }
+
+  async function saveCurrentRvBuffer() {
+    const tpl = getTemplateById(state.selectedTemplateId);
+    if (!tpl) throw new Error('Select a recipe first.');
+    const recNum = Number(state.rvRecordNumInput) || computeNextRecordNumber(tpl.id);
+    const recName = String(state.rvRecordNameInput || '').trim() || `_DATA_${recNum}`;
+    const values = { ...buildDefaultRecipeValuesMap(tpl), ...(state.rvBufferValues || {}) };
+    let saved = null;
+
+    if (state.rvIsNewBuffer || !state.selectedRecipeId) {
+      const res = await apiJson('/recipes', {
+        method: 'POST',
+        body: { templateId: tpl.id, name: recName, recordNumber: recNum, values },
+      });
+      saved = res.recipe;
+    } else {
+      const existing = getRecipeById(state.selectedRecipeId);
+      if (!existing) {
+        const res = await apiJson('/recipes', {
+          method: 'POST',
+          body: { templateId: tpl.id, name: recName, recordNumber: recNum, values },
+        });
+        saved = res.recipe;
+      } else if (String(existing.status).toUpperCase() === 'DRAFT') {
+        const res = await apiJson(`/recipes/${encodeURIComponent(existing.id)}`, {
+          method: 'PUT',
+          body: {
+            name: recName,
+            code: existing.code || '',
+            description: existing.description || '',
+            notes: existing.notes || '',
+            values,
+          },
+        });
+        saved = res.recipe;
+      } else {
+        const clonedRes = await apiJson(`/recipes/${encodeURIComponent(existing.id)}/clone`, {
+          method: 'POST',
+          body: { name: recName, code: existing.code || '', notes: existing.notes || '' },
+        });
+        const cloned = clonedRes.recipe;
+        const updatedRes = await apiJson(`/recipes/${encodeURIComponent(cloned.id)}`, {
+          method: 'PUT',
+          body: {
+            name: recName,
+            code: cloned.code || '',
+            description: cloned.description || '',
+            notes: cloned.notes || '',
+            values,
+          },
+        });
+        saved = updatedRes.recipe;
+        if (String(existing.status).toUpperCase() === 'APPROVED') {
+          const appRes = await apiJson(`/recipes/${encodeURIComponent(cloned.id)}/approve`, {
+            method: 'POST',
+            body: {},
+          });
+          saved = appRes.recipe || saved;
+        }
+      }
+    }
+
+    if (saved) {
+      state.selectedRecipeId = saved.id;
+      state.rvIsNewBuffer = false;
+      state.rvBlankInitial = false;
+      state.rvDirty = false;
+      state.rvComboOpen = false;
+      state.rvRecordNameInput = saved.name || recName;
+      state.rvRecordNumInput = saved.recordNumber !== null && saved.recordNumber !== undefined ? String(saved.recordNumber) : String(recNum);
+      state.rvBufferValues = { ...(saved.valuesMap || values) };
+      state.rvStatusMsg = 'Data record saved';
+      if (state.rvSyncTags) {
+        await syncInternalTagsToValues(tpl, state.rvBufferValues);
+      }
+    }
+    return saved;
+  }
+
+  async function executeRvNavigation(nav) {
+    if (!nav) return;
+    if (nav.kind === 'pick-record') {
+      const rec = getRecipeById(nav.recipeId);
+      if (!rec) return;
+      state.selectedTemplateId = rec.templateId;
+      state.selectedRecipeId = rec.id;
+      state.rvBlankInitial = false;
+      state.rvIsNewBuffer = false;
+      state.rvDirty = false;
+      state.rvComboOpen = false;
+      state.rvRecordNameInput = rec.name || '';
+      state.rvRecordNumInput = rec.recordNumber !== null && rec.recordNumber !== undefined ? String(rec.recordNumber) : '';
+      state.rvBufferValues = { ...(rec.valuesMap || {}) };
+      state.rvSelectedRowIdx = 0;
+      state.rvStatusMsg = 'Data record read';
+      state.lastExecutionResult = null;
+      if (state.rvSyncTags) {
+        await syncInternalTagsToValues(getTemplateById(rec.templateId), state.rvBufferValues);
+      }
+      await refreshAll({ silent: true });
+      return;
+    }
+    if (nav.kind === 'pick-template') {
+      state.selectedTemplateId = nav.templateId;
+      state.selectedRecipeId = '';
+      state.rvBlankInitial = true;
+      state.rvIsNewBuffer = false;
+      state.rvDirty = false;
+      state.rvComboOpen = false;
+      state.rvRecordNameInput = '';
+      state.rvRecordNumInput = '';
+      state.rvSelectedRowIdx = 0;
+      state.rvStatusMsg = 'Ready';
+      state.lastExecutionResult = null;
+      const tpl = getTemplateById(nav.templateId);
+      state.rvBufferValues = tpl ? buildDefaultRecipeValuesMap(tpl) : null;
+      if (state.rvSyncTags && tpl) {
+        await syncInternalTagsToValues(tpl, state.rvBufferValues);
+      }
+      await refreshAll({ silent: true });
+    }
+  }
+
+  function requestRvNavigation(nextNav) {
+    if (state.rvDirty && canEngineer) {
+      const tpl = getTemplateById(state.selectedTemplateId);
+      const recNum = Number(state.rvRecordNumInput) || computeNextRecordNumber(tpl?.id);
+      const labelName = String(state.rvRecordNameInput || '').trim() || `_DATA_${recNum}`;
+      openModal({
+        type: 'wincc-unsaved-prompt',
+        title: 'Save changes',
+        message: `Save changes to data record ${labelName} of recipe ${tpl?.displayName || tpl?.name || ''}?`,
+        pendingNav: nextNav,
+        error: '',
+      });
+      return;
+    }
+    void executeRvNavigation(nextNav);
+  }
+
   function renderConsoleTab() {
     ensureConsoleSelection();
 
-    if (state.templates.length === 0) {
-      bodyEl.innerHTML = `
-        <div class="panel">
-          <div class="panel-body mod-rec-empty">
-            <div style="font-size:13px;font-weight:700;color:var(--text-primary);">No Recipe Templates Configured</div>
-            <div>Create your first Recipe Template to map writable PLC setpoint tags, safety bounds, and interlock conditions.</div>
-            <div class="mod-rec-actions">
-              <button type="button" class="btn primary" data-rec-action="new-template" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>+ New Recipe Template</button>
-              <button type="button" class="btn" data-rec-tab-jump="templates">Open Templates Tab</button>
-            </div>
-          </div>
-        </div>
-      `;
-      return;
+    const activeInfo = state.selectedTemplateId
+      ? (getActiveRecipeInfoMap().get(state.selectedTemplateId) || null)
+      : null;
+    const liveTagMap = new Map();
+    const allTags = Array.isArray(state.tagsCtx?.allTags) ? state.tagsCtx.allTags : [];
+    for (let i = 0; i < allTags.length; i++) {
+      liveTagMap.set(allTags[i].tag, allTags[i]);
     }
 
-    const tplRecipes = state.recipes.filter((r) => r.templateId === state.selectedTemplateId);
-    const selectedTpl = getTemplateById(state.selectedTemplateId);
-    const activeInfo = getActiveRecipeInfoMap().get(state.selectedTemplateId) || null;
-    const isAllowed = state.preview?.interlocks?.allowed === true;
-
-    const tplOpts = state.templates.map((t) => {
-      const area = t.equipmentArea ? ` · ${t.equipmentArea}` : '';
-      return `<option value="${esc(t.id)}"${t.id === state.selectedTemplateId ? ' selected' : ''}>${esc(t.name)}${esc(area)} (${t.parameters.length} params)</option>`;
-    }).join('');
-
-    const recOpts = tplRecipes.length === 0
-      ? `<option value="">— No recipes for this template —</option>`
-      : tplRecipes.map((r) => {
-          const codeStr = r.code ? ` [${r.code}]` : '';
-          return `<option value="${esc(r.id)}"${r.id === state.selectedRecipeId ? ' selected' : ''}>[${esc(r.status)}] ${esc(r.name)} v${r.version}${esc(codeStr)}</option>`;
-        }).join('');
-
-    bodyEl.innerHTML = `
-      <div class="mod-rec-toolbar">
-        <div class="mod-rec-console-bar" style="width:100%;">
-          <div class="mod-rec-field">
-            <label>Recipe Template</label>
-            <select class="tb-select" data-rec-console-template>${tplOpts}</select>
-          </div>
-          <div class="mod-rec-field">
-            <label>Recipe &amp; Version</label>
-            <select class="tb-select" data-rec-console-recipe ${tplRecipes.length === 0 ? 'disabled' : ''}>${recOpts}</select>
-          </div>
-          <div class="mod-rec-field">
-            <label>Batch Code (Optional)</label>
-            <input type="text" class="input" maxlength="64" placeholder="e.g. BATCH-2026-041" data-rec-console-batch value="${esc(state.batchCode)}" />
-          </div>
-          <div class="mod-rec-actions">
-            <button type="button" class="btn ${isAllowed ? 'primary' : 'warn'}" data-rec-action="open-download-modal" ${guardAttr(canOperate, !state.selectedRecipeId || state.busy, OPERATOR_ROLE_TITLE)}>
-              Download to PLC
-            </button>
-            <button type="button" class="btn" data-rec-action="open-upload-modal" ${guardAttr(canOperate, !selectedTpl || state.busy, OPERATOR_ROLE_TITLE)}>
-              Upload from PLC
-            </button>
-            <button type="button" class="btn sm" data-rec-action="refresh-preview" ${!state.selectedRecipeId ? 'disabled' : ''}>
-              Preview Diff
-            </button>
-          </div>
-        </div>
-        ${activeInfo ? `
-          <div style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--border-hairline);font-size:11px;">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <span class="mod-rec-muted">Active PLC Recipe on ${esc(selectedTpl?.name || '')}:</span>
-              <strong>${esc(activeInfo.recipeName)} v${esc(activeInfo.recipeVersion)}</strong>
-              <span class="chip ${activeInfo.inSync ? 'ok' : 'warn'}">${activeInfo.inSync ? 'IN SYNC' : `DRIFT (${activeInfo.syncSummary?.outOfSyncCount || 0})`}</span>
-            </div>
-            <span class="mod-rec-muted">Loaded ${esc(fmtTs(activeInfo.loadedAt))} by ${esc(activeInfo.loadedBy || '—')}</span>
-          </div>
-        ` : ''}
-      </div>
-
-      ${tplRecipes.length === 0 ? `
-        <div class="panel">
-          <div class="panel-body mod-rec-empty">
-            <div>No recipes exist yet for template <strong>${esc(selectedTpl?.name || '')}</strong>.</div>
-            <div class="mod-rec-actions">
-              <button type="button" class="btn primary" data-rec-action="new-recipe" data-rec-tpl-id="${esc(state.selectedTemplateId)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>+ New Recipe</button>
-              <button type="button" class="btn" data-rec-action="open-upload-modal" ${guardAttr(canOperate, !selectedTpl || state.busy, OPERATOR_ROLE_TITLE)}>Upload Current PLC Values as Draft</button>
-            </div>
-          </div>
-        </div>
-      ` : ''}
-
-      <div data-rec-console-exec-banner>${renderLastExecutionBannerHtml()}</div>
-      <div data-rec-console-interlocks>${renderInterlockPanelHtml()}</div>
-      <div data-rec-console-diff>${renderDiffTableHtml()}</div>
-    `;
+    bodyEl.innerHTML = renderOperatorRecipeViewHtml({
+      templates: state.templates,
+      recipes: state.recipes,
+      selectedTemplateId: state.selectedTemplateId,
+      selectedRecipeId: state.selectedRecipeId,
+      batchCode: state.batchCode,
+      preview: state.preview,
+      liveTagMap,
+      internalTags: state.internalTags,
+      allTags,
+      viewMode: state.rvViewMode,
+      ioScope: state.rvIoScope,
+      syncTags: state.rvSyncTags,
+      isNewBuffer: state.rvIsNewBuffer,
+      blankInitial: state.rvBlankInitial,
+      dirty: state.rvDirty,
+      comboOpen: state.rvComboOpen,
+      selectedRowIdx: state.rvSelectedRowIdx,
+      recordNameInput: state.rvRecordNameInput,
+      recordNumInput: state.rvRecordNumInput,
+      bufferValues: state.rvBufferValues,
+      statusOverride: state.rvStatusMsg,
+      activeInfo,
+      lastExecutionHtml: renderLastExecutionBannerHtml(),
+      interlockPanelHtml: renderInterlockPanelHtml(),
+      canOperate,
+      canEngineer,
+      busy: state.busy,
+    });
   }
 
   function updateConsoleLiveSections() {
     if (state.activeTab !== 'console') return;
-    const ilSlot = bodyEl.querySelector('[data-rec-console-interlocks]');
-    const diffSlot = bodyEl.querySelector('[data-rec-console-diff]');
-    const bannerSlot = bodyEl.querySelector('[data-rec-console-exec-banner]');
-    if (!ilSlot || !diffSlot) {
-      renderConsoleTab();
+    const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    const interacting = Boolean(
+      state.rvDirty ||
+      state.rvComboOpen ||
+      state.rvIsNewBuffer ||
+      (activeEl &&
+        typeof activeEl.hasAttribute === 'function' &&
+        (activeEl.hasAttribute('data-rec-rv-io-input') ||
+          activeEl.hasAttribute('data-rec-rv-val') ||
+          activeEl.hasAttribute('data-rec-rv-recname') ||
+          activeEl.hasAttribute('data-rec-rv-rec-num')))
+    );
+    if (interacting) {
+      const ilSlot = bodyEl.querySelector('[data-rec-console-interlocks]');
+      const bannerSlot = bodyEl.querySelector('[data-rec-console-exec-banner]');
+      if (ilSlot) ilSlot.innerHTML = renderInterlockPanelHtml();
+      if (bannerSlot) bannerSlot.innerHTML = renderLastExecutionBannerHtml();
       return;
     }
-    ilSlot.innerHTML = renderInterlockPanelHtml();
-    diffSlot.innerHTML = renderDiffTableHtml();
-    if (bannerSlot) bannerSlot.innerHTML = renderLastExecutionBannerHtml();
-
-    const dlBtn = bodyEl.querySelector('[data-rec-action="open-download-modal"]');
-    if (dlBtn) {
-      const allowed = state.preview?.interlocks?.allowed === true;
-      dlBtn.classList.toggle('primary', allowed);
-      dlBtn.classList.toggle('warn', !allowed);
-    }
+    renderConsoleTab();
   }
 
   // ==================== TAB 2: RECIPES & VERSIONS ====================
@@ -1083,6 +1282,8 @@ export async function renderModule(pane, ctx = {}) {
                   <td style="text-align:right;">
                     <div class="mod-rec-actions" style="justify-content:flex-end;">
                       <button type="button" class="btn sm primary" data-rec-action="open-in-console" data-rec-id="${esc(r.id)}">Console</button>
+                      <button type="button" class="btn sm" data-rec-action="open-scale" data-recipe-id="${esc(r.id)}">Scale</button>
+                      <button type="button" class="btn sm" data-rec-action="open-compare" data-template-id="${esc(r.templateId)}" data-left-id="${esc(r.id)}">Compare</button>
                       ${isDraft ? `<button type="button" class="btn sm" data-rec-action="edit-recipe" data-rec-id="${esc(r.id)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>Edit</button>` : ''}
                       <button type="button" class="btn sm" data-rec-action="clone-recipe" data-rec-id="${esc(r.id)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>Clone</button>
                       ${isDraft ? `<button type="button" class="btn sm ok" data-rec-action="approve-recipe" data-rec-id="${esc(r.id)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>Approve</button>` : ''}
@@ -1157,11 +1358,12 @@ export async function renderModule(pane, ctx = {}) {
     bodyEl.innerHTML = `
       <div class="mod-rec-toolbar" style="justify-content:space-between;align-items:center;">
         <div>
-          <strong style="font-size:12px;">Equipment Templates &amp; PLC Tag Mapping</strong>
-          <div class="mod-rec-muted">Bind writable PLC setpoint tags, min/max engineering bounds, verification tolerances, and safety interlocks.</div>
+          <strong style="font-size:12px;">Templates &amp; Tags</strong>
+          <div class="mod-rec-muted">Bind PLC or <strong>&lt;Internal tag&gt;</strong> setpoints, minimum/maximum values, verification tolerances, and safety interlocks.</div>
         </div>
         <div class="mod-rec-actions">
-          <button type="button" class="btn primary" data-rec-action="new-template" ${guardAttr(canEngineer, !hasWritable, ENGINEER_ROLE_TITLE, 'Configure writable tags in Comm Setup first')}>+ New Template</button>
+          <button type="button" class="btn" data-rec-tab-jump="tags">HMI Tags [${state.internalTags.length}]</button>
+          <button type="button" class="btn primary" data-rec-action="new-template" ${guardAttr(canEngineer, !hasWritable, ENGINEER_ROLE_TITLE, 'Create a Tag in HMI Tags or configure PLC tags first')}>+ New Template</button>
         </div>
       </div>
 
@@ -1171,7 +1373,7 @@ export async function renderModule(pane, ctx = {}) {
             <div>No recipe templates have been defined yet.</div>
             ${hasWritable
               ? `<button type="button" class="btn primary" data-rec-action="new-template" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>+ Create First Template</button>`
-              : `<button type="button" class="btn primary" data-rec-action="open-comm">Open Comm Setup to Configure Writable Tags</button>`}
+              : `<button type="button" class="btn primary" data-rec-tab-jump="tags">Open HMI Tags to Configure Tags</button>`}
           </div>
         </div>
       ` : `
@@ -1219,11 +1421,11 @@ export async function renderModule(pane, ctx = {}) {
                     <table class="data-table compact mod-rec-table">
                       <thead>
                         <tr>
-                          <th>Parameter</th>
-                          <th>Writable Tag</th>
-                          <th>Type</th>
+                          <th>Element</th>
+                          <th>Tag</th>
+                          <th>Data type</th>
                           <th>Bounds / Tol</th>
-                          <th class="num-col">Default</th>
+                          <th class="num-col">Default value</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1245,6 +1447,9 @@ export async function renderModule(pane, ctx = {}) {
                   <span class="mod-rec-muted">Updated ${esc(fmtTs(tpl.updatedAt))}</span>
                   <div class="mod-rec-actions">
                     <button type="button" class="btn sm primary" data-rec-action="console-template" data-rec-id="${esc(tpl.id)}">Open Console</button>
+                    <button type="button" class="btn sm" data-rec-action="open-handshake" data-template-id="${esc(tpl.id)}">PLC Handshake</button>
+                    <button type="button" class="btn sm" data-rec-action="export-records-csv" data-template-id="${esc(tpl.id)}">CSV Export</button>
+                    <button type="button" class="btn sm" data-rec-action="open-import-csv" data-template-id="${esc(tpl.id)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>CSV Import</button>
                     <button type="button" class="btn sm" data-rec-action="new-recipe" data-rec-tpl-id="${esc(tpl.id)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>+ Recipe</button>
                     <button type="button" class="btn sm" data-rec-action="edit-template" data-rec-id="${esc(tpl.id)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>Edit</button>
                     <button type="button" class="btn sm crit" data-rec-action="delete-template" data-rec-id="${esc(tpl.id)}" ${guardAttr(canEngineer, false, ENGINEER_ROLE_TITLE)}>Delete</button>
@@ -1385,12 +1590,77 @@ export async function renderModule(pane, ctx = {}) {
     if (slot) slot.innerHTML = renderExecutionsTableInner();
   }
 
+  function renderMatrixTab() {
+    const liveTagMap = new Map();
+    const allTags = Array.isArray(state.tagsCtx?.allTags) ? state.tagsCtx.allTags : [];
+    for (let i = 0; i < allTags.length; i++) {
+      liveTagMap.set(allTags[i].tag, allTags[i]);
+    }
+    const tplId = state.matrixTemplateId || state.selectedTemplateId || state.templates[0]?.id || '';
+    state.matrixTemplateId = tplId;
+    bodyEl.innerHTML = renderMatrixTabHtml({
+      templates: state.templates,
+      recipes: state.recipes,
+      selectedTemplateId: tplId,
+      liveTagMap,
+      canEngineer,
+      canOperate,
+    });
+  }
+
+  function renderTagsTab() {
+    bodyEl.innerHTML = renderTagTableTabHtml({
+      filter: state.tagTableFilter,
+      activeTagTable: state.tagTableActiveTable,
+      customTagTables: state.tagTableCustomTables,
+      newTagTableName: state.tagTableNewTableName,
+      internalTags: state.internalTags,
+      allTags: state.tagsCtx.allTags || [],
+      writableTags: state.tagsCtx.writableTags || [],
+      form: state.tagTableForm,
+      editingTagId: state.tagTableEditingId,
+      editingTagForm: state.tagTableEditingForm,
+      canEngineer,
+      canOperate,
+    });
+  }
+
+  function renderStudioTab() {
+    const hasPending = Boolean(state.engPendingRecipe);
+    const tid = (hasPending && state.engSelectedTemplateId === '__pending__')
+      ? '__pending__'
+      : (state.engSelectedTemplateId || state.selectedTemplateId || state.templates[0]?.id || (hasPending ? '__pending__' : ''));
+    state.engSelectedTemplateId = tid;
+    bodyEl.innerHTML = renderEngineeringWorkbenchHtml({
+      templates: state.templates,
+      recipes: state.recipes,
+      selectedTemplateId: tid,
+      activeSubTab: state.engActiveSubTab,
+      internalTags: state.internalTags,
+      writableTags: state.tagsCtx.writableTags || [],
+      handshakeMap: state.engHandshakeMap,
+      pendingRecipe: state.engPendingRecipe,
+      inlineTplDraft: state.engInlineTplDraft,
+      inlineElemDraft: state.engInlineElemDraft,
+      editingElemKey: state.engEditingElemKey,
+      editingElemDraft: state.engEditingElemDraft,
+      inlineRecDraft: state.engInlineRecDraft,
+      editingRecordId: state.engEditingRecordId,
+      editingValues: state.engEditingValues,
+      canEngineer,
+      canOperate,
+    });
+  }
+
   function renderActiveTab() {
     syncTabButtons();
     renderHeaderMeta();
     renderKpis();
     renderFeedback();
     if (state.activeTab === 'console') renderConsoleTab();
+    else if (state.activeTab === 'studio') renderStudioTab();
+    else if (state.activeTab === 'tags') renderTagsTab();
+    else if (state.activeTab === 'matrix') renderMatrixTab();
     else if (state.activeTab === 'recipes') renderRecipesTab();
     else if (state.activeTab === 'templates') renderTemplatesTab();
     else if (state.activeTab === 'executions') renderExecutionsTab();
@@ -1553,12 +1823,12 @@ export async function renderModule(pane, ctx = {}) {
             <table class="mod-rec-param-table">
               <thead>
                 <tr>
-                  <th>Parameter</th>
-                  <th>PLC Tag</th>
-                  <th>Type / Unit</th>
+                  <th>Entry Name</th>
+                  <th>Tag</th>
+                  <th>Data type / Unit</th>
                   <th>Bounds (Min–Max)</th>
-                  <th>Default</th>
-                  <th style="width:170px;">Target Value *</th>
+                  <th>Default value</th>
+                  <th style="width:170px;">Value *</th>
                 </tr>
               </thead>
               <tbody>
@@ -1599,7 +1869,7 @@ export async function renderModule(pane, ctx = {}) {
           </div>
         </div>
         <div class="mod-rec-modal-foot">
-          <span class="mod-rec-muted">Backend validates types, template bounds, and PLC tag write limits.</span>
+          <span class="mod-rec-muted">Backend validates data types, template bounds, and tag write limits.</span>
           <div class="mod-rec-actions">
             <button type="button" class="btn" data-rec-action="close-modal" ${state.busy ? 'disabled' : ''}>Cancel</button>
             <button type="button" class="btn primary" data-rec-action="save-recipe" ${state.busy ? 'disabled' : ''}>
@@ -1744,23 +2014,23 @@ export async function renderModule(pane, ctx = {}) {
           </div>
 
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-secondary);">Parameters &amp; Writable PLC Tags (${f.parameters.length})</strong>
-            <button type="button" class="btn sm primary" data-rec-action="tpl-add-param">+ Add Parameter Row</button>
+            <strong style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-secondary);">Recipe Elements &amp; Tags (${f.parameters.length})</strong>
+            <button type="button" class="btn sm primary" data-rec-action="tpl-add-param">+ Add Element Row</button>
           </div>
 
           <div class="table-wrap" style="border:1px solid var(--border-subtle);border-radius:var(--radius-xs);">
             <table class="mod-rec-param-table">
               <thead>
                 <tr>
-                  <th style="width:115px;">Key *</th>
-                  <th style="width:130px;">Label *</th>
-                  <th style="min-width:170px;">Writable Tag *</th>
-                  <th style="width:92px;">Type</th>
+                  <th style="width:115px;">Name *</th>
+                  <th style="width:130px;">Display name *</th>
+                  <th style="min-width:170px;">Tag *</th>
+                  <th style="width:92px;">Data type</th>
                   <th style="width:65px;">Unit</th>
-                  <th style="width:74px;">Min</th>
-                  <th style="width:74px;">Max</th>
+                  <th style="width:74px;">Minimum value</th>
+                  <th style="width:74px;">Maximum value</th>
                   <th style="width:66px;">Tol</th>
-                  <th style="width:86px;">Default *</th>
+                  <th style="width:86px;">Default value *</th>
                   <th style="width:42px;"></th>
                 </tr>
               </thead>
@@ -1807,7 +2077,7 @@ export async function renderModule(pane, ctx = {}) {
           </div>
         </div>
         <div class="mod-rec-modal-foot">
-          <span class="mod-rec-muted">Each writable PLC tag can be mapped once per template.</span>
+          <span class="mod-rec-muted">Each tag can be mapped once per recipe.</span>
           <div class="mod-rec-actions">
             <button type="button" class="btn" data-rec-action="close-modal" ${state.busy ? 'disabled' : ''}>Cancel</button>
             <button type="button" class="btn primary" data-rec-action="save-template" ${state.busy ? 'disabled' : ''}>
@@ -1854,8 +2124,8 @@ export async function renderModule(pane, ctx = {}) {
                 <thead>
                   <tr>
                     <th>#</th>
-                    <th>Parameter</th>
-                    <th>PLC Tag</th>
+                    <th>Entry Name</th>
+                    <th>Tag</th>
                     <th class="num-col">Target</th>
                     <th class="num-col">Previous Live</th>
                     <th class="num-col">Written</th>
@@ -1889,7 +2159,111 @@ export async function renderModule(pane, ctx = {}) {
         </div>
         <div class="mod-rec-modal-foot">
           <span class="mod-rec-muted num">Execution ID: ${esc(ex?.id || '—')}</span>
-          <button type="button" class="btn" data-rec-action="close-modal">Close</button>
+          <div class="mod-rec-actions">
+            ${ex?.id && ex?.direction === 'DOWNLOAD' && (String(ex.status || '').toUpperCase() === 'PARTIAL' || String(ex.status || '').toUpperCase() === 'FAILED') && canOperate
+              ? `<button type="button" class="btn sm warn" data-rec-action="open-rollback" data-rec-id="${esc(ex.id)}">Rollback</button>`
+              : ''}
+            <button type="button" class="btn" data-rec-action="close-modal">Close</button>
+          </div>
+        </div>
+      `;
+    } else if (m.type === 'compare-recipes') {
+      wide = true;
+      const spec = renderCompareModalHtml({ modal: m, templates: state.templates, recipes: state.recipes });
+      contentHtml = `
+        <div class="pane-head" style="background:var(--bg-rail);">
+          <span class="pane-title" style="color:var(--text-primary);">${esc(spec.title)}</span>
+          <button type="button" class="icon-btn" data-rec-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="mod-rec-modal-body">${errBanner}${spec.bodyHtml}</div>
+        <div class="mod-rec-modal-foot"><span></span><div class="mod-rec-actions">${spec.footerHtml}</div></div>
+      `;
+    } else if (m.type === 'scale-batch') {
+      wide = true;
+      const spec = renderScalingModalHtml({ modal: m, canEngineer, canOperate });
+      contentHtml = `
+        <div class="pane-head" style="background:var(--bg-rail);">
+          <span class="pane-title" style="color:var(--text-primary);">${esc(spec.title)}</span>
+          <button type="button" class="icon-btn" data-rec-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="mod-rec-modal-body">${errBanner}${spec.bodyHtml}</div>
+        <div class="mod-rec-modal-foot"><span></span><div class="mod-rec-actions">${spec.footerHtml}</div></div>
+      `;
+    } else if (m.type === 'handshake-config') {
+      wide = true;
+      const spec = renderHandshakeModalHtml({
+        modal: m,
+        writableTags: state.tagsCtx.writableTags || [],
+        allTags: state.tagsCtx.allTags || [],
+        canEngineer,
+      });
+      contentHtml = `
+        <div class="pane-head" style="background:var(--bg-rail);">
+          <span class="pane-title" style="color:var(--text-primary);">${esc(spec.title)}</span>
+          <button type="button" class="icon-btn" data-rec-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="mod-rec-modal-body">${errBanner}${spec.bodyHtml}</div>
+        <div class="mod-rec-modal-foot"><span></span><div class="mod-rec-actions">${spec.footerHtml}</div></div>
+      `;
+    } else if (m.type === 'bulk-csv-import') {
+      wide = true;
+      const spec = renderBulkCsvModalHtml({ modal: m, canEngineer });
+      contentHtml = `
+        <div class="pane-head" style="background:var(--bg-rail);">
+          <span class="pane-title" style="color:var(--text-primary);">${esc(spec.title)}</span>
+          <button type="button" class="icon-btn" data-rec-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="mod-rec-modal-body">${errBanner}${spec.bodyHtml}</div>
+        <div class="mod-rec-modal-foot"><span></span><div class="mod-rec-actions">${spec.footerHtml}</div></div>
+      `;
+    } else if (m.type === 'confirm-rollback') {
+      wide = true;
+      const spec = renderRollbackModalHtml({ modal: m });
+      contentHtml = `
+        <div class="pane-head" style="background:var(--bg-rail);">
+          <span class="pane-title" style="color:var(--text-primary);">${esc(spec.title)}</span>
+          <button type="button" class="icon-btn" data-rec-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="mod-rec-modal-body">${errBanner}${spec.bodyHtml}</div>
+        <div class="mod-rec-modal-foot"><span></span><div class="mod-rec-actions">${spec.footerHtml}</div></div>
+      `;
+    } else if (m.type === 'internal-tags') {
+      wide = true;
+      const spec = renderInternalTagsModalHtml({
+        modal: m,
+        internalTags: state.internalTags,
+        allTags: state.tagsCtx.allTags || [],
+        writableTags: state.tagsCtx.writableTags || [],
+        editingTagId: state.tagTableEditingId,
+        editingTagForm: state.tagTableEditingForm,
+        canEngineer,
+        canOperate,
+      });
+      contentHtml = `
+        <div class="pane-head" style="background:var(--bg-rail);">
+          <span class="pane-title" style="color:var(--text-primary);">${esc(spec.title)}</span>
+          <button type="button" class="icon-btn" data-rec-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="mod-rec-modal-body">${errBanner}${spec.bodyHtml}</div>
+        <div class="mod-rec-modal-foot"><span></span><div class="mod-rec-actions">${spec.footerHtml}</div></div>
+      `;
+    } else if (m.type === 'wincc-unsaved-prompt') {
+      contentHtml = `
+        <div class="pane-head" style="background:var(--bg-rail);">
+          <span class="pane-title" style="color:var(--text-primary);">${esc(m.title || 'Save changes')}</span>
+          <button type="button" class="icon-btn" data-rec-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="mod-rec-modal-body">
+          ${errBanner}
+          <div style="font-size:12.5px;color:var(--text-primary);line-height:1.45;padding:6px 0;">${esc(m.message)}</div>
+        </div>
+        <div class="mod-rec-modal-foot">
+          <span></span>
+          <div class="mod-rec-actions">
+            <button type="button" class="btn primary" data-rec-action="rv-unsaved-yes" ${state.busy ? 'disabled' : ''}>Yes</button>
+            <button type="button" class="btn" data-rec-action="rv-unsaved-no" ${state.busy ? 'disabled' : ''}>No</button>
+            <button type="button" class="btn" data-rec-action="close-modal" ${state.busy ? 'disabled' : ''}>Cancel</button>
+          </div>
         </div>
       `;
     } else if (m.type === 'confirm-action') {
@@ -1996,11 +2370,12 @@ export async function renderModule(pane, ctx = {}) {
 
   async function refreshAll({ preserveTab = true, silent = false } = {}) {
     try {
-      const [sumRes, tagsRes, tplRes, recRes] = await Promise.all([
+      const [sumRes, tagsRes, tplRes, recRes, intRes] = await Promise.all([
         apiJson('/summary'),
         apiJson('/tags'),
         apiJson('/templates'),
         apiJson('/recipes'),
+        apiJson('/internal-tags').catch(() => ({ items: [] })),
       ]);
       if (state.destroyed) return;
       state.summary = sumRes;
@@ -2012,7 +2387,28 @@ export async function renderModule(pane, ctx = {}) {
       };
       state.templates = Array.isArray(tplRes.templates) ? tplRes.templates : [];
       state.recipes = Array.isArray(recRes.recipes) ? recRes.recipes : [];
+      state.internalTags = Array.isArray(intRes?.items) ? intRes.items : [];
+      // Populate handshake coordination map in background-safe parallel batch
+      const hsEntries = await Promise.all(
+        state.templates.map((t) =>
+          apiJson(`/templates/${encodeURIComponent(t.id)}/handshake`)
+            .then((r) => [t.id, Boolean(r?.config?.enabled)])
+            .catch(() => [t.id, false])
+        )
+      );
+      if (state.destroyed) return;
+      state.engHandshakeMap = Object.fromEntries(hsEntries);
       state.loadingInitial = false;
+      if (!state.initialTabPicked) {
+        state.initialTabPicked = true;
+        if ((state.tagsCtx.writableTags || []).length === 0) {
+          state.activeTab = 'tags';
+        } else if (state.templates.length === 0) {
+          state.activeTab = 'studio';
+        } else {
+          state.activeTab = 'console';
+        }
+      }
       ensureConsoleSelection();
       if (preserveTab) renderActiveTab();
 
@@ -2450,7 +2846,17 @@ export async function renderModule(pane, ctx = {}) {
         toast('Recipe archived.');
       } else if (m.action === 'delete-recipe') {
         await apiJson(`/recipes/${encodeURIComponent(m.targetId)}`, { method: 'DELETE' });
-        if (state.selectedRecipeId === m.targetId) state.selectedRecipeId = '';
+        if (state.selectedRecipeId === m.targetId) {
+          state.selectedRecipeId = '';
+          state.rvBlankInitial = true;
+          state.rvIsNewBuffer = false;
+          state.rvDirty = false;
+          state.rvRecordNameInput = '';
+          state.rvRecordNumInput = '';
+          const tpl = getTemplateById(state.selectedTemplateId);
+          state.rvBufferValues = tpl ? buildDefaultRecipeValuesMap(tpl) : null;
+          state.rvStatusMsg = 'Ready';
+        }
         closeModal();
         setNotice('Recipe deleted.');
         toast('Recipe deleted.');
@@ -2564,6 +2970,12 @@ export async function renderModule(pane, ctx = {}) {
     if (target.hasAttribute('data-rec-scrim')) {
       if (!state.busy) closeModal();
       return;
+    }
+
+    // Close WinCC Data Record combo box when clicking outside it
+    if (state.rvComboOpen && !target.closest('[data-rec-rv-combo-wrap]')) {
+      state.rvComboOpen = false;
+      if (state.activeTab === 'console') renderConsoleTab();
     }
 
     const tabBtn = target.closest('[data-rec-tab], [data-rec-tab-jump]');
@@ -2810,11 +3222,8 @@ export async function renderModule(pane, ctx = {}) {
       case 'open-in-console': {
         const r = getRecipeById(id);
         if (!r) return;
-        state.selectedTemplateId = r.templateId;
-        state.selectedRecipeId = r.id;
         state.activeTab = 'console';
-        renderActiveTab();
-        void loadPreview({ silent: false });
+        void executeRvNavigation({ kind: 'pick-record', recipeId: r.id });
         break;
       }
       case 'inspect-execution':
@@ -2841,6 +3250,1266 @@ export async function renderModule(pane, ctx = {}) {
         }
         break;
       }
+      case 'open-compare': {
+        const tid = actBtn.getAttribute('data-template-id') || state.matrixTemplateId || state.selectedTemplateId || state.templates[0]?.id || '';
+        const tplRecs = state.recipes.filter((r) => !tid || r.templateId === tid);
+        const leftId = actBtn.getAttribute('data-left-id') || tplRecs[0]?.id || '';
+        const rightAlt = tplRecs.find((r) => r.id !== leftId);
+        const rightId = rightAlt?.id || tplRecs[1]?.id || leftId;
+        openModal({
+          type: 'compare-recipes',
+          templateId: tid,
+          leftRecipeId: leftId,
+          rightRecipeId: rightId,
+          changedOnly: false,
+          loading: false,
+          diff: null,
+          error: '',
+        });
+        break;
+      }
+      case 'run-compare': {
+        if (state.modal?.type !== 'compare-recipes') return;
+        const m = state.modal;
+        m.loading = true;
+        m.error = '';
+        renderModal();
+        apiJson('/compare', { params: { leftId: m.leftRecipeId, rightId: m.rightRecipeId } })
+          .then((diff) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.loading = false;
+            m.diff = diff;
+            renderModal();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.loading = false;
+            m.error = err.message || 'Compare failed.';
+            renderModal();
+          });
+        break;
+      }
+      case 'open-scale': {
+        const recId = actBtn.getAttribute('data-recipe-id') || id || state.selectedRecipeId;
+        const r = getRecipeById(recId);
+        if (!r) return;
+        const tpl = getTemplateById(r.templateId);
+        if (!tpl) return;
+        const numericKeys = (tpl.parameters || [])
+          .filter((p) => p.dataType === 'number' || p.dataType === 'integer')
+          .map((p) => p.paramKey);
+        openModal({
+          type: 'scale-batch',
+          recipe: r,
+          template: tpl,
+          form: {
+            baseBatchSize: '100',
+            targetBatchSize: '100',
+            scalableParamKeys: numericKeys,
+            batchCode: state.batchCode || '',
+            name: '',
+          },
+          preview: null,
+          error: '',
+        });
+        break;
+      }
+      case 'run-scale-preview': {
+        if (state.modal?.type !== 'scale-batch') return;
+        const m = state.modal;
+        m.error = '';
+        apiJson(`/recipes/${encodeURIComponent(m.recipe.id)}/scale-preview`, {
+          method: 'POST',
+          body: {
+            baseBatchSize: Number(m.form.baseBatchSize),
+            targetBatchSize: Number(m.form.targetBatchSize),
+            scalableParamKeys: m.form.scalableParamKeys,
+          },
+        })
+          .then((data) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.preview = data;
+            renderModal();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.error = err.message || 'Scaling preview failed.';
+            renderModal();
+          });
+        break;
+      }
+      case 'save-scaled-draft': {
+        if (!canEngineer || state.modal?.type !== 'scale-batch') return;
+        const m = state.modal;
+        m.error = '';
+        apiJson(`/recipes/${encodeURIComponent(m.recipe.id)}/scale-save`, {
+          method: 'POST',
+          body: {
+            name: m.form.name || undefined,
+            baseBatchSize: Number(m.form.baseBatchSize),
+            targetBatchSize: Number(m.form.targetBatchSize),
+            scalableParamKeys: m.form.scalableParamKeys,
+          },
+        })
+          .then(async (data) => {
+            if (state.destroyed) return;
+            closeModal();
+            toast(`Saved scaled draft "${data.recipe?.name || ''}".`);
+            setNotice(`Saved scaled draft "${data.recipe?.name || ''}" v${data.recipe?.version ?? 1}.`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.error = err.message || 'Failed to save scaled draft.';
+            renderModal();
+          });
+        break;
+      }
+      case 'download-scaled': {
+        if (!canOperate || state.modal?.type !== 'scale-batch') return;
+        const m = state.modal;
+        m.error = '';
+        apiJson(`/recipes/${encodeURIComponent(m.recipe.id)}/download`, {
+          method: 'POST',
+          body: {
+            batchCode: m.form.batchCode || undefined,
+            scaling: {
+              baseBatchSize: Number(m.form.baseBatchSize),
+              targetBatchSize: Number(m.form.targetBatchSize),
+              scalableParamKeys: m.form.scalableParamKeys,
+            },
+          },
+        })
+          .then(async (data) => {
+            if (state.destroyed) return;
+            state.lastExecutionResult = {
+              execution: data.execution,
+              blockers: [],
+              activeUpdated: Boolean(data.activeUpdated),
+              blocked: false,
+              message: `Scaled download ${data.execution?.status || 'COMPLETE'}.`,
+            };
+            closeModal();
+            state.activeTab = 'console';
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.error = err.message || 'Scaled download failed.';
+            renderModal();
+          });
+        break;
+      }
+      case 'quick-download': {
+        if (!canOperate) return;
+        const recId = actBtn.getAttribute('data-recipe-id') || id;
+        const r = getRecipeById(recId);
+        if (!r) return;
+        state.activeTab = 'console';
+        void executeRvNavigation({ kind: 'pick-record', recipeId: r.id });
+        break;
+      }
+      case 'export-records-csv': {
+        const tid = actBtn.getAttribute('data-template-id') || state.matrixTemplateId || state.selectedTemplateId;
+        if (!tid) return;
+        apiClient.downloadText(`/templates/${encodeURIComponent(tid)}/records.csv`)
+          .then(({ text }) => {
+            const tpl = getTemplateById(tid);
+            const slug = slugifyKey(tpl?.name || tid) || 'records';
+            triggerBlobDownload(new Blob([text], { type: 'text/csv;charset=utf-8' }), `recipe-records-${slug}.csv`);
+            setNotice('Exported template data records CSV.');
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'CSV export failed.');
+          });
+        break;
+      }
+      case 'open-import-csv': {
+        if (!canEngineer) return;
+        const tid = actBtn.getAttribute('data-template-id') || state.matrixTemplateId || state.selectedTemplateId;
+        const tpl = getTemplateById(tid);
+        if (!tpl) return;
+        openModal({
+          type: 'bulk-csv-import',
+          templateId: tpl.id,
+          templateName: tpl.name,
+          csvText: '',
+          preview: null,
+          error: '',
+        });
+        break;
+      }
+      case 'validate-bulk-csv': {
+        if (!canEngineer || state.modal?.type !== 'bulk-csv-import') return;
+        const m = state.modal;
+        m.error = '';
+        apiJson(`/templates/${encodeURIComponent(m.templateId)}/records/import-csv`, {
+          method: 'POST',
+          body: { csvText: m.csvText, dryRun: true },
+        })
+          .then((data) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.preview = data;
+            renderModal();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.error = err.message || 'CSV validation failed.';
+            renderModal();
+          });
+        break;
+      }
+      case 'commit-bulk-csv': {
+        if (!canEngineer || state.modal?.type !== 'bulk-csv-import') return;
+        const m = state.modal;
+        m.error = '';
+        apiJson(`/templates/${encodeURIComponent(m.templateId)}/records/import-csv`, {
+          method: 'POST',
+          body: { csvText: m.csvText, dryRun: false },
+        })
+          .then(async (data) => {
+            if (state.destroyed) return;
+            closeModal();
+            setNotice(`Imported ${data.importedCount ?? 0} DRAFT recipe(s) from CSV.`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.error = err.message || 'Bulk CSV import failed.';
+            if (err.data?.previewRows) m.preview = err.data;
+            renderModal();
+          });
+        break;
+      }
+      case 'open-handshake': {
+        const tid = actBtn.getAttribute('data-template-id') || id;
+        const tpl = getTemplateById(tid);
+        if (!tpl) return;
+        apiJson(`/templates/${encodeURIComponent(tpl.id)}/handshake`)
+          .then((data) => {
+            if (state.destroyed) return;
+            openModal({
+              type: 'handshake-config',
+              templateId: tpl.id,
+              templateName: tpl.name,
+              form: { ...(data.config || {}) },
+              error: '',
+            });
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to load PLC handshake configuration.');
+          });
+        break;
+      }
+      case 'save-handshake': {
+        if (!canEngineer || state.modal?.type !== 'handshake-config') return;
+        const m = state.modal;
+        m.error = '';
+        apiJson(`/templates/${encodeURIComponent(m.templateId)}/handshake`, {
+          method: 'PUT',
+          body: { config: m.form },
+        })
+          .then(() => {
+            if (state.destroyed) return;
+            state.engHandshakeMap[m.templateId] = Boolean(m.form?.enabled);
+            closeModal();
+            setNotice(`Saved PLC handshake settings for "${m.templateName}".`);
+            if (state.activeTab === 'studio') renderStudioTab();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.error = err.message || 'Failed to save handshake configuration.';
+            renderModal();
+          });
+        break;
+      }
+      case 'open-internal-tags': {
+        openModal({
+          type: 'internal-tags',
+          filter: 'all',
+          form: { tagName: '', dataType: 'integer', unit: '', minValue: '', maxValue: '', currentValue: '0' },
+          error: '',
+        });
+        break;
+      }
+      case 'it-select-table': {
+        const nextTable = actBtn.getAttribute('data-rec-table') || '__all__';
+        state.tagTableActiveTable = nextTable;
+        if (nextTable !== '__all__' && state.tagTableFilter === 'plc') {
+          state.tagTableFilter = 'all';
+        }
+        renderTagsTab();
+        break;
+      }
+      case 'it-add-table': {
+        if (!canEngineer) return;
+        const rawTbl = String(state.tagTableNewTableName || '').replace(/[\[\]]/g, '').trim().slice(0, 48);
+        if (!rawTbl) {
+          setError('Enter a name for the new tag table.');
+          return;
+        }
+        if (rawTbl !== 'Default tag table' && !state.tagTableCustomTables.includes(rawTbl)) {
+          state.tagTableCustomTables.push(rawTbl);
+        }
+        state.tagTableActiveTable = rawTbl;
+        state.tagTableFilter = 'all';
+        state.tagTableNewTableName = '';
+        setNotice(`Tag table "${rawTbl}" selected — add tags below to store them here.`);
+        renderTagsTab();
+        const nameInput = bodyEl.querySelector('[data-rec-it-field="tagName"]');
+        if (nameInput && typeof nameInput.focus === 'function') nameInput.focus();
+        break;
+      }
+      case 'it-start-edit': {
+        if (!canEngineer || !id) return;
+        const it = state.internalTags.find((x) => x.id === id);
+        if (!it) return;
+        const meta = parseTagTableMeta(it.description);
+        state.tagTableEditingId = it.id;
+        state.tagTableEditingForm = {
+          tagName: it.tagName || '',
+          dataType: it.dataType || 'integer',
+          unit: it.unit || '',
+          minValue: it.minValue !== null && it.minValue !== undefined ? String(it.minValue) : '',
+          maxValue: it.maxValue !== null && it.maxValue !== undefined ? String(it.maxValue) : '',
+          currentValue: it.currentValue !== null && it.currentValue !== undefined ? String(it.currentValue) : '0',
+          tableName: meta.tableName,
+          cleanDesc: meta.cleanDesc,
+        };
+        if (state.modal?.type === 'internal-tags') renderModal();
+        else renderTagsTab();
+        break;
+      }
+      case 'it-cancel-edit': {
+        state.tagTableEditingId = '';
+        state.tagTableEditingForm = null;
+        if (state.modal?.type === 'internal-tags') renderModal();
+        else renderTagsTab();
+        break;
+      }
+      case 'it-save-edit': {
+        if (!canEngineer || !id || !state.tagTableEditingForm) return;
+        const ef = state.tagTableEditingForm;
+        const inModal = state.modal?.type === 'internal-tags';
+        const targetObj = inModal ? state.modal : null;
+        if (inModal) targetObj.error = '';
+        apiJson(`/internal-tags/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: {
+            tagName: ef.tagName,
+            dataType: ef.dataType,
+            unit: ef.unit,
+            description: encodeTagTableDesc(ef.tableName, ef.cleanDesc),
+            minValue: ef.minValue,
+            maxValue: ef.maxValue,
+            currentValue: ef.currentValue,
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            state.tagTableEditingId = '';
+            state.tagTableEditingForm = null;
+            if (!inModal) setNotice(`Updated <Internal tag> "${String(ef.tagName || '').trim()}".`);
+            await refreshAll();
+            if (inModal && state.modal === targetObj) renderModal();
+          })
+          .catch((err) => {
+            if (state.destroyed) return;
+            if (inModal) {
+              if (state.modal !== targetObj) return;
+              targetObj.error = err.message || 'Failed to update internal tag.';
+              renderModal();
+            } else {
+              setError(err.message || 'Failed to update internal tag.');
+            }
+          });
+        break;
+      }
+      case 'it-filter': {
+        const nextFilter = actBtn.getAttribute('data-rec-it-filter');
+        if (nextFilter !== 'all' && nextFilter !== 'plc' && nextFilter !== 'internal') return;
+        if (state.modal?.type === 'internal-tags') {
+          state.modal.filter = nextFilter;
+          renderModal();
+        } else if (state.activeTab === 'tags') {
+          state.tagTableFilter = nextFilter;
+          if (nextFilter === 'plc') state.tagTableActiveTable = '__all__';
+          renderTagsTab();
+        }
+        break;
+      }
+      case 'it-create': {
+        if (!canEngineer) return;
+        const inModal = state.modal?.type === 'internal-tags';
+        const inTab = !inModal && state.activeTab === 'tags';
+        if (!inModal && !inTab) return;
+        const targetObj = inModal ? state.modal : null;
+        const form = inModal ? targetObj.form : state.tagTableForm;
+        const tableDesc = inTab ? encodeTagTableDesc(state.tagTableActiveTable, '') : '';
+        if (inModal) targetObj.error = '';
+        apiJson('/internal-tags', {
+          method: 'POST',
+          body: {
+            tagName: form.tagName,
+            dataType: form.dataType,
+            unit: form.unit,
+            description: tableDesc,
+            minValue: form.minValue,
+            maxValue: form.maxValue,
+            currentValue: form.currentValue,
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            const createdName = String(form.tagName || '').trim();
+            const resetForm = { tagName: '', dataType: form.dataType || 'integer', unit: '', minValue: '', maxValue: '', currentValue: '0' };
+            if (inModal) targetObj.form = resetForm;
+            else {
+              state.tagTableForm = resetForm;
+              setNotice(`Added <Internal tag> "${createdName}".`);
+            }
+            await refreshAll();
+            if (inModal && state.modal === targetObj) renderModal();
+            else if (!inModal && state.activeTab === 'tags') {
+              const nameInput = bodyEl.querySelector('[data-rec-it-field="tagName"]');
+              if (nameInput && typeof nameInput.focus === 'function') nameInput.focus();
+            }
+          })
+          .catch((err) => {
+            if (state.destroyed) return;
+            if (inModal) {
+              if (state.modal !== targetObj) return;
+              targetObj.error = err.message || 'Failed to create internal tag.';
+              renderModal();
+            } else {
+              setError(err.message || 'Failed to create internal tag.');
+            }
+          });
+        break;
+      }
+      case 'it-write-value': {
+        if (!canOperate || !id) return;
+        const inModal = state.modal?.type === 'internal-tags';
+        const inTab = !inModal && state.activeTab === 'tags';
+        if (!inModal && !inTab) return;
+        const targetObj = inModal ? state.modal : null;
+        const rootEl = inModal ? modalHostEl : bodyEl;
+        const input = rootEl.querySelector(`[data-rec-it-write-val="${id}"]`);
+        const val = input ? input.value : '';
+        if (inModal) targetObj.error = '';
+        apiJson(`/internal-tags/${encodeURIComponent(id)}/write`, {
+          method: 'POST',
+          body: { value: val },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            if (!inModal) setNotice('Updated <Internal tag> value.');
+            await refreshAll();
+            if (inModal && state.modal === targetObj) renderModal();
+          })
+          .catch((err) => {
+            if (state.destroyed) return;
+            if (inModal) {
+              if (state.modal !== targetObj) return;
+              targetObj.error = err.message || 'Failed to write internal tag value.';
+              renderModal();
+            } else {
+              setError(err.message || 'Failed to write internal tag value.');
+            }
+          });
+        break;
+      }
+      case 'it-delete': {
+        if (!canEngineer || !id) return;
+        const inModal = state.modal?.type === 'internal-tags';
+        const inTab = !inModal && state.activeTab === 'tags';
+        if (!inModal && !inTab) return;
+        const targetObj = inModal ? state.modal : null;
+        if (inModal) targetObj.error = '';
+        apiJson(`/internal-tags/${encodeURIComponent(id)}`, { method: 'DELETE' })
+          .then(async () => {
+            if (state.destroyed) return;
+            if (state.tagTableEditingId === id) {
+              state.tagTableEditingId = '';
+              state.tagTableEditingForm = null;
+            }
+            if (!inModal) setNotice('Deleted <Internal tag>.');
+            await refreshAll();
+            if (inModal && state.modal === targetObj) renderModal();
+          })
+          .catch((err) => {
+            if (state.destroyed) return;
+            if (inModal) {
+              if (state.modal !== targetObj) return;
+              targetObj.error = err.message || 'Failed to delete internal tag.';
+              renderModal();
+            } else {
+              setError(err.message || 'Failed to delete internal tag.');
+            }
+          });
+        break;
+      }
+      case 'eng-quick-add-template': {
+        if (!canEngineer) return;
+        const td = state.engInlineTplDraft || {};
+        const name = String(td.name || '').trim();
+        const displayName = String(td.displayName || '').trim() || name;
+        if (!name) {
+          setError('Enter a Recipe Name in the <Add new> row before adding.');
+          return;
+        }
+        const parsedNum = td.templateNumber !== undefined && td.templateNumber !== null && String(td.templateNumber).trim() !== ''
+          ? Number(td.templateNumber)
+          : null;
+        state.engPendingRecipe = {
+          name,
+          displayName,
+          templateNumber: Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : null,
+        };
+        state.engInlineTplDraft = { templateNumber: '', name: '', displayName: '' };
+        state.engSelectedTemplateId = '__pending__';
+        state.engActiveSubTab = 'elements';
+        setNotice(`Recipe "${name}" ready — add Elements below (or click "+ Add All Tags") to save.`);
+        renderStudioTab();
+        break;
+      }
+      case 'eng-cancel-pending-tpl': {
+        state.engPendingRecipe = null;
+        state.engSelectedTemplateId = state.templates[0]?.id || '';
+        renderStudioTab();
+        break;
+      }
+      case 'eng-toggle-apr': {
+        if (!canEngineer || !id) return;
+        const tpl = getTemplateById(id);
+        if (!tpl) return;
+        const nextApr = !tpl.requireApproved;
+        apiJson(`/templates/${encodeURIComponent(tpl.id)}`, {
+          method: 'PUT',
+          body: {
+            name: tpl.name,
+            description: tpl.description,
+            equipmentArea: tpl.equipmentArea,
+            blockOnCriticalAlarms: tpl.blockOnCriticalAlarms,
+            requireApproved: nextApr,
+            stopOnError: tpl.stopOnError,
+            verifyReadback: tpl.verifyReadback,
+            interlockTag: tpl.interlockTag || '',
+            interlockOperator: tpl.interlockOperator || '==',
+            interlockExpectedValue: tpl.interlockExpectedValue,
+            parameters: tpl.parameters || [],
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            setNotice(`"${tpl.name}": Require APPROVED is now ${nextApr ? 'ON' : 'OFF'}.`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to toggle APR policy.');
+          });
+        break;
+      }
+      case 'eng-edit-element': {
+        if (!canEngineer) return;
+        const tid = actBtn.getAttribute('data-template-id') || state.engSelectedTemplateId;
+        const paramKey = actBtn.getAttribute('data-param-key') || '';
+        const tpl = getTemplateById(tid);
+        if (!tpl || !paramKey) return;
+        const p = (tpl.parameters || []).find((x) => x.paramKey === paramKey);
+        if (!p) return;
+        state.engEditingElemKey = paramKey;
+        state.engEditingElemDraft = {
+          paramKey: p.paramKey,
+          label: p.label || '',
+          tagName: p.tagName || '',
+          dataType: p.dataType || 'integer',
+          unit: p.unit || '',
+          minValue: p.minValue !== null && p.minValue !== undefined ? String(p.minValue) : '',
+          maxValue: p.maxValue !== null && p.maxValue !== undefined ? String(p.maxValue) : '',
+          tolerance: p.tolerance !== null && p.tolerance !== undefined ? String(p.tolerance) : '0',
+          defaultValue: p.defaultValue !== null && p.defaultValue !== undefined ? String(p.defaultValue) : '0',
+        };
+        renderStudioTab();
+        break;
+      }
+      case 'eng-cancel-element': {
+        state.engEditingElemKey = '';
+        state.engEditingElemDraft = null;
+        renderStudioTab();
+        break;
+      }
+      case 'eng-save-element': {
+        if (!canEngineer || !state.engEditingElemDraft) return;
+        const tid = actBtn.getAttribute('data-template-id') || state.engSelectedTemplateId;
+        const paramKey = actBtn.getAttribute('data-param-key') || state.engEditingElemKey;
+        const tpl = getTemplateById(tid);
+        if (!tpl || !paramKey) return;
+        const eed = state.engEditingElemDraft;
+        const nextParams = (tpl.parameters || []).map((p) => {
+          if (p.paramKey !== paramKey) return p;
+          return {
+            ...p,
+            label: String(eed.label || eed.tagName || p.label).trim(),
+            tagName: String(eed.tagName || p.tagName).trim(),
+            dataType: eed.dataType || p.dataType,
+            unit: String(eed.unit ?? '').trim(),
+            minValue: eed.minValue === '' ? null : eed.minValue,
+            maxValue: eed.maxValue === '' ? null : eed.maxValue,
+            tolerance: eed.tolerance === '' ? 0 : Number(eed.tolerance || 0),
+            defaultValue: eed.dataType === 'boolean'
+              ? (String(eed.defaultValue).toLowerCase() === 'true' || String(eed.defaultValue) === '1')
+              : eed.defaultValue,
+          };
+        });
+        apiJson(`/templates/${encodeURIComponent(tpl.id)}`, {
+          method: 'PUT',
+          body: {
+            name: tpl.name,
+            description: tpl.description,
+            equipmentArea: tpl.equipmentArea,
+            blockOnCriticalAlarms: tpl.blockOnCriticalAlarms,
+            requireApproved: tpl.requireApproved,
+            stopOnError: tpl.stopOnError,
+            verifyReadback: tpl.verifyReadback,
+            interlockTag: tpl.interlockTag || '',
+            interlockOperator: tpl.interlockOperator || '==',
+            interlockExpectedValue: tpl.interlockExpectedValue,
+            parameters: nextParams,
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            state.engEditingElemKey = '';
+            state.engEditingElemDraft = null;
+            setNotice(`Updated element "${paramKey}" on "${tpl.name}".`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to update element.');
+          });
+        break;
+      }
+      case 'eng-add-all-tags': {
+        if (!canEngineer) return;
+        const tid = actBtn.getAttribute('data-template-id') || state.engSelectedTemplateId;
+        const isPending = tid === '__pending__' || (!tid && Boolean(state.engPendingRecipe));
+        const allWritable = state.tagsCtx.writableTags || [];
+        if (allWritable.length === 0) {
+          setError('Add tags in Step 1: HMI Tags first.');
+          return;
+        }
+        if (isPending) {
+          const pending = state.engPendingRecipe;
+          if (!pending) return;
+          const parameters = allWritable.map((meta, idx) => {
+            const dt = inferDataTypeFromTag(meta.dataType);
+            const bounds = defaultBoundsForType(dt, meta);
+            return {
+              paramKey: `Recipe_element_${idx + 1}`,
+              label: meta.tag,
+              tagName: meta.tag,
+              dataType: dt,
+              unit: meta.unit || '',
+              minValue: bounds.minValue,
+              maxValue: bounds.maxValue,
+              tolerance: 0,
+              defaultValue: dt === 'boolean' ? false : 0,
+              sortOrder: idx,
+            };
+          });
+          const payload = {
+            name: pending.name,
+            displayName: pending.displayName || pending.name,
+            blockOnCriticalAlarms: true,
+            requireApproved: false,
+            stopOnError: true,
+            verifyReadback: true,
+            parameters,
+          };
+          if (pending.templateNumber) payload.templateNumber = pending.templateNumber;
+          apiJson('/templates', { method: 'POST', body: payload })
+            .then(async (res) => {
+              if (state.destroyed) return;
+              state.engPendingRecipe = null;
+              if (res.template?.id) {
+                state.engSelectedTemplateId = res.template.id;
+                state.selectedTemplateId = res.template.id;
+              }
+              setNotice(`Saved Recipe #${res.template?.templateNumber ?? '—'} "${res.template?.name || pending.name}" with ${parameters.length} element(s).`);
+              await refreshAll();
+            })
+            .catch((err) => {
+              if (!state.destroyed) setError(err.message || 'Failed to save recipe with all tags.');
+            });
+          break;
+        }
+        const tpl = getTemplateById(tid);
+        if (!tpl) return;
+        const mapped = new Set((tpl.parameters || []).map((p) => p.tagName));
+        const unmapped = allWritable.filter((t) => !mapped.has(t.tag));
+        if (unmapped.length === 0) {
+          setNotice('All HMI tags are already mapped on this recipe.');
+          return;
+        }
+        const existingCount = (tpl.parameters || []).length;
+        const added = unmapped.map((meta, idx) => {
+          const dt = inferDataTypeFromTag(meta.dataType);
+          const bounds = defaultBoundsForType(dt, meta);
+          return {
+            paramKey: `Recipe_element_${existingCount + idx + 1}`,
+            label: meta.tag,
+            tagName: meta.tag,
+            dataType: dt,
+            unit: meta.unit || '',
+            minValue: bounds.minValue,
+            maxValue: bounds.maxValue,
+            tolerance: 0,
+            defaultValue: dt === 'boolean' ? false : 0,
+            sortOrder: existingCount + idx,
+          };
+        });
+        apiJson(`/templates/${encodeURIComponent(tpl.id)}`, {
+          method: 'PUT',
+          body: {
+            name: tpl.name,
+            description: tpl.description,
+            equipmentArea: tpl.equipmentArea,
+            blockOnCriticalAlarms: tpl.blockOnCriticalAlarms,
+            requireApproved: tpl.requireApproved,
+            stopOnError: tpl.stopOnError,
+            verifyReadback: tpl.verifyReadback,
+            interlockTag: tpl.interlockTag || '',
+            interlockOperator: tpl.interlockOperator || '==',
+            interlockExpectedValue: tpl.interlockExpectedValue,
+            parameters: [...(tpl.parameters || []), ...added],
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            setNotice(`Added ${added.length} unmapped element(s) to "${tpl.name}".`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to add unmapped tags.');
+          });
+        break;
+      }
+      case 'eng-select-template': {
+        if (id) {
+          state.engSelectedTemplateId = id;
+          state.engEditingRecordId = '';
+          state.engEditingValues = null;
+          state.engInlineRecDraft = { name: '', code: '', values: {} };
+          renderStudioTab();
+        }
+        break;
+      }
+      case 'eng-subtab': {
+        const sub = actBtn.getAttribute('data-rec-subtab');
+        if (sub === 'elements' || sub === 'records') {
+          state.engActiveSubTab = sub;
+          renderStudioTab();
+        }
+        break;
+      }
+      case 'eng-quick-add-element': {
+        if (!canEngineer) return;
+        const tid = actBtn.getAttribute('data-template-id') || state.engSelectedTemplateId;
+        const isPending = tid === '__pending__' && Boolean(state.engPendingRecipe);
+        const tpl = isPending ? null : getTemplateById(tid);
+        if (!isPending && !tpl) return;
+        const ed = state.engInlineElemDraft || {};
+        if (!ed.tagName) {
+          setError('Select a Tag before adding an element.');
+          return;
+        }
+        const existingCount = isPending ? 0 : (tpl.parameters || []).length;
+        const label = String(ed.label || ed.tagName).trim();
+        const paramKey = slugifyKey(ed.paramKey || '') || `Recipe_element_${existingCount + 1}`;
+        const newElem = {
+          paramKey,
+          label,
+          tagName: ed.tagName,
+          dataType: ed.dataType || 'integer',
+          unit: ed.unit || '',
+          minValue: ed.minValue === '' ? null : ed.minValue,
+          maxValue: ed.maxValue === '' ? null : ed.maxValue,
+          tolerance: ed.tolerance === '' ? 0 : Number(ed.tolerance || 0),
+          defaultValue: ed.defaultValue ?? '0',
+          sortOrder: existingCount,
+        };
+        if (isPending) {
+          const pending = state.engPendingRecipe;
+          const payload = {
+            name: pending.name,
+            displayName: pending.displayName || pending.name,
+            blockOnCriticalAlarms: true,
+            requireApproved: false,
+            stopOnError: true,
+            verifyReadback: true,
+            parameters: [newElem],
+          };
+          if (pending.templateNumber) payload.templateNumber = pending.templateNumber;
+          apiJson('/templates', { method: 'POST', body: payload })
+            .then(async (res) => {
+              if (state.destroyed) return;
+              state.engPendingRecipe = null;
+              state.engInlineElemDraft = { paramKey: '', tagName: '', label: '', dataType: 'integer', unit: '', defaultValue: '0', minValue: '-32768', maxValue: '32767', tolerance: '0' };
+              if (res.template?.id) {
+                state.engSelectedTemplateId = res.template.id;
+                state.selectedTemplateId = res.template.id;
+              }
+              setNotice(`Saved Recipe #${res.template?.templateNumber ?? '—'} "${res.template?.name || pending.name}" with element "${label}".`);
+              await refreshAll();
+            })
+            .catch((err) => {
+              if (!state.destroyed) setError(err.message || 'Failed to save recipe.');
+            });
+          break;
+        }
+        const nextParams = [...(tpl.parameters || []), newElem];
+        apiJson(`/templates/${encodeURIComponent(tpl.id)}`, {
+          method: 'PUT',
+          body: {
+            name: tpl.name,
+            description: tpl.description,
+            equipmentArea: tpl.equipmentArea,
+            blockOnCriticalAlarms: tpl.blockOnCriticalAlarms,
+            requireApproved: tpl.requireApproved,
+            stopOnError: tpl.stopOnError,
+            verifyReadback: tpl.verifyReadback,
+            interlockTag: tpl.interlockTag || '',
+            interlockOperator: tpl.interlockOperator || '==',
+            interlockExpectedValue: tpl.interlockExpectedValue,
+            parameters: nextParams,
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            state.engInlineElemDraft = { paramKey: '', tagName: '', label: '', dataType: 'integer', unit: '', defaultValue: '0', minValue: '-32768', maxValue: '32767', tolerance: '0' };
+            setNotice(`Added element "${label}" to "${tpl.name}".`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to add element.');
+          });
+        break;
+      }
+      case 'eng-remove-element': {
+        if (!canEngineer) return;
+        const tid = actBtn.getAttribute('data-template-id') || state.engSelectedTemplateId;
+        const paramKey = actBtn.getAttribute('data-param-key') || '';
+        const tpl = getTemplateById(tid);
+        if (!tpl || !paramKey) return;
+        const nextParams = (tpl.parameters || []).filter((p) => p.paramKey !== paramKey);
+        if (nextParams.length < 1) {
+          setError('A recipe template must keep at least 1 element.');
+          return;
+        }
+        apiJson(`/templates/${encodeURIComponent(tpl.id)}`, {
+          method: 'PUT',
+          body: {
+            name: tpl.name,
+            description: tpl.description,
+            equipmentArea: tpl.equipmentArea,
+            blockOnCriticalAlarms: tpl.blockOnCriticalAlarms,
+            requireApproved: tpl.requireApproved,
+            stopOnError: tpl.stopOnError,
+            verifyReadback: tpl.verifyReadback,
+            interlockTag: tpl.interlockTag || '',
+            interlockOperator: tpl.interlockOperator || '==',
+            interlockExpectedValue: tpl.interlockExpectedValue,
+            parameters: nextParams,
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            setNotice(`Removed element "${paramKey}" from "${tpl.name}".`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to remove element.');
+          });
+        break;
+      }
+      case 'eng-quick-add-record': {
+        if (!canEngineer) return;
+        const tid = actBtn.getAttribute('data-template-id') || state.engSelectedTemplateId;
+        const tpl = getTemplateById(tid);
+        if (!tpl) return;
+        const rd = state.engInlineRecDraft || { recordNumber: '', name: '', code: '', values: {} };
+        const recName = String(rd.name || '').trim();
+        if (!recName) {
+          setError('Enter a Data Record Name before adding.');
+          return;
+        }
+        const vals = {};
+        for (const p of tpl.parameters || []) {
+          vals[p.paramKey] = Object.prototype.hasOwnProperty.call(rd.values || {}, p.paramKey)
+            ? rd.values[p.paramKey]
+            : p.defaultValue;
+        }
+        const payloadBody = {
+          templateId: tpl.id,
+          name: recName,
+          code: rd.code || '',
+          values: vals,
+        };
+        if (rd.recordNumber !== undefined && rd.recordNumber !== null && String(rd.recordNumber).trim() !== '') {
+          payloadBody.recordNumber = Number(rd.recordNumber);
+        }
+        apiJson('/recipes', {
+          method: 'POST',
+          body: payloadBody,
+        })
+          .then(async (data) => {
+            if (state.destroyed) return;
+            state.engInlineRecDraft = { recordNumber: '', name: '', code: '', values: {} };
+            setNotice(`Created Data Record #${data.recipe?.recordNumber ?? '—'} "${data.recipe?.name || recName}".`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to create data record.');
+          });
+        break;
+      }
+      case 'eng-edit-inline-rec': {
+        if (!canEngineer || !id) return;
+        const r = getRecipeById(id);
+        if (!r || r.status !== 'DRAFT') return;
+        state.engEditingRecordId = r.id;
+        state.engEditingValues = { ...(r.valuesMap || {}) };
+        renderStudioTab();
+        break;
+      }
+      case 'eng-cancel-inline-rec': {
+        state.engEditingRecordId = '';
+        state.engEditingValues = null;
+        renderStudioTab();
+        break;
+      }
+      case 'eng-save-inline-rec': {
+        if (!canEngineer || !id) return;
+        const r = getRecipeById(id);
+        if (!r) return;
+        apiJson(`/recipes/${encodeURIComponent(r.id)}`, {
+          method: 'PUT',
+          body: {
+            name: r.name,
+            code: r.code,
+            description: r.description,
+            notes: r.notes,
+            values: state.engEditingValues || r.valuesMap,
+          },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            state.engEditingRecordId = '';
+            state.engEditingValues = null;
+            setNotice(`Saved inline edits to "${r.name}".`);
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to save inline edits.');
+          });
+        break;
+      }
+      case 'rv-mode': {
+        const nextMode = actBtn.getAttribute('data-rec-rv-mode');
+        if (nextMode === 'advanced' || nextMode === 'simple') {
+          state.rvViewMode = nextMode;
+          renderConsoleTab();
+        }
+        break;
+      }
+      case 'rv-io-scope': {
+        const nextScope = actBtn.getAttribute('data-rec-io-scope');
+        if (nextScope === 'recipe' || nextScope === 'all') {
+          state.rvIoScope = nextScope;
+          renderConsoleTab();
+        }
+        break;
+      }
+      case 'rv-io-write': {
+        if (!canOperate || !id) return;
+        const input = bodyEl.querySelector(`[data-rec-rv-io-input="${id}"]`);
+        const val = input ? input.value : '';
+        apiJson(`/internal-tags/${encodeURIComponent(id)}/write`, {
+          method: 'POST',
+          body: { value: val },
+        })
+          .then(async () => {
+            if (state.destroyed) return;
+            setNotice('Updated live I/O field value.');
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to write live I/O field value.');
+          });
+        break;
+      }
+      case 'rv-toggle-sync-tags': {
+        state.rvSyncTags = !state.rvSyncTags;
+        renderConsoleTab();
+        break;
+      }
+      case 'rv-toggle-combo': {
+        state.rvComboOpen = !state.rvComboOpen;
+        renderConsoleTab();
+        break;
+      }
+      case 'rv-pick-record': {
+        state.rvComboOpen = false;
+        if (!id) {
+          renderConsoleTab();
+          break;
+        }
+        requestRvNavigation({ kind: 'pick-record', recipeId: id });
+        break;
+      }
+      case 'rv-unsaved-yes': {
+        if (state.modal?.type !== 'wincc-unsaved-prompt' || state.busy) return;
+        const nav = state.modal.pendingNav;
+        state.busy = true;
+        saveCurrentRvBuffer()
+          .then(async () => {
+            state.busy = false;
+            closeModal();
+            await executeRvNavigation(nav);
+          })
+          .catch((err) => {
+            state.busy = false;
+            if (state.modal?.type === 'wincc-unsaved-prompt') {
+              state.modal.error = err.message || 'Failed to save changes.';
+              renderModal();
+            }
+          });
+        break;
+      }
+      case 'rv-unsaved-no': {
+        if (state.modal?.type !== 'wincc-unsaved-prompt' || state.busy) return;
+        const nav = state.modal.pendingNav;
+        state.rvDirty = false;
+        state.rvIsNewBuffer = false;
+        closeModal();
+        void executeRvNavigation(nav);
+        break;
+      }
+      case 'rv-focus-rename': {
+        const nameEl = bodyEl.querySelector('[data-rec-rv-recname]');
+        if (nameEl && typeof nameEl.focus === 'function') {
+          nameEl.focus();
+          if (typeof nameEl.select === 'function') nameEl.select();
+        }
+        break;
+      }
+      case 'rv-print-record': {
+        const tpl = getTemplateById(state.selectedTemplateId);
+        if (!tpl) return;
+        const params = Array.isArray(tpl.parameters) ? tpl.parameters : [];
+        const liveMap = new Map((state.tagsCtx?.allTags || []).map((t) => [t.tag, t]));
+        const recLabel = String(state.rvRecordNameInput || '').trim() || (state.rvRecordNumInput ? `_DATA_${state.rvRecordNumInput}` : '(Blank)');
+        const rows = params.map((p) => {
+          const val = state.rvBufferValues && Object.prototype.hasOwnProperty.call(state.rvBufferValues, p.paramKey)
+            ? state.rvBufferValues[p.paramKey]
+            : (p.defaultValue ?? 0);
+          const live = liveMap.get(p.tagName);
+          return `<tr><td>${esc(p.label)}</td><td>${esc(p.tagName)}</td><td style="text-align:right;font-family:monospace;">${esc(fmtVal(val))}</td><td style="text-align:right;font-family:monospace;">${esc(fmtVal(live?.value ?? '—'))}</td><td>${esc(p.unit || '')}</td></tr>`;
+        }).join('');
+        const printHtml = `<!doctype html><html><head><meta charset="utf-8"><title>Recipe Print — ${esc(tpl.displayName || tpl.name)}</title><style>body{font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#111}h1{font-size:18px;margin:0 0 6px}p{font-size:12px;color:#444;margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>${esc(tpl.displayName || tpl.name)} (No.: ${esc(tpl.templateNumber ?? '—')})</h1><p><strong>Data Record:</strong> ${esc(recLabel)} (No.: ${esc(state.rvRecordNumInput || '—')})</p><p><strong>Status:</strong> ${esc(state.rvStatusMsg || 'Ready')} &nbsp;|&nbsp; <strong>Printed:</strong> ${esc(new Date().toLocaleString())}</p><table><thead><tr><th>Entry Name</th><th>Tag</th><th style="text-align:right;">Value</th><th style="text-align:right;">Live Value</th><th>Unit</th></tr></thead><tbody>${rows}</tbody></table></body></html>`;
+        const blob = new Blob([printHtml], { type: 'text/html;charset=utf-8' });
+        let blobUrl = '';
+        try {
+          blobUrl = URL.createObjectURL(blob);
+          const win = window.open(blobUrl, '_blank', 'noopener');
+          if (win && typeof win.addEventListener === 'function') {
+            win.addEventListener('load', () => {
+              try { win.print(); } catch { /* ignore */ }
+            });
+          }
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+        } catch {
+          if (blobUrl) URL.revokeObjectURL(blobUrl);
+          triggerBlobDownload(blob, `recipe-${slugifyKey(recLabel) || 'print'}.html`);
+        }
+        break;
+      }
+      case 'rv-start-new': {
+        if (!canEngineer) return;
+        const tpl = getTemplateById(state.selectedTemplateId);
+        if (!tpl) return;
+        const nextNum = computeNextRecordNumber(tpl.id);
+        const defaults = buildDefaultRecipeValuesMap(tpl);
+        state.selectedRecipeId = '';
+        state.rvBlankInitial = false;
+        state.rvIsNewBuffer = true;
+        state.rvDirty = true;
+        state.rvComboOpen = false;
+        state.rvRecordNameInput = '';
+        state.rvRecordNumInput = String(nextNum);
+        state.rvBufferValues = defaults;
+        state.rvSelectedRowIdx = 0;
+        state.rvStatusMsg = 'Ready';
+        renderConsoleTab();
+        const nameEl = bodyEl.querySelector('[data-rec-rv-recname]');
+        if (nameEl && typeof nameEl.focus === 'function') nameEl.focus();
+        if (state.rvSyncTags) {
+          void syncInternalTagsToValues(tpl, defaults).then(() => refreshAll({ silent: true }));
+        }
+        break;
+      }
+      case 'rv-save-record':
+      case 'rv-save-draft': {
+        if (!canEngineer || state.busy) return;
+        state.busy = true;
+        saveCurrentRvBuffer()
+          .then(async () => {
+            state.busy = false;
+            await refreshAll({ silent: true });
+          })
+          .catch((err) => {
+            state.busy = false;
+            if (!state.destroyed) {
+              state.rvStatusMsg = `Save failed: ${err.message || 'Unknown error'}`;
+              setError(err.message || 'Failed to save Data Record.');
+              renderConsoleTab();
+            }
+          });
+        break;
+      }
+      case 'rv-direct-download': {
+        if (!canOperate || state.busy) return;
+        state.busy = true;
+        const runTransfer = async () => {
+          let targetRec = state.selectedRecipeId ? getRecipeById(state.selectedRecipeId) : null;
+          if ((state.rvDirty || state.rvIsNewBuffer || !targetRec) && canEngineer) {
+            targetRec = await saveCurrentRvBuffer();
+          }
+          if (!targetRec) throw new Error('Create or select a Data Record first.');
+          const res = await apiJson(`/recipes/${encodeURIComponent(targetRec.id)}/download`, {
+            method: 'POST',
+            body: { batchCode: String(state.batchCode || '').trim() },
+          });
+          return { rec: targetRec, res };
+        };
+        runTransfer()
+          .then(async ({ rec, res }) => {
+            state.busy = false;
+            if (state.destroyed) return;
+            state.lastExecutionResult = {
+              execution: res.execution,
+              activeUpdated: Boolean(res.activeUpdated),
+              blocked: false,
+              message: res.activeUpdated
+                ? `Transferred "${rec.name}" (#${rec.recordNumber ?? '—'}) (${res.execution?.verifiedSteps ?? 0}/${res.execution?.totalSteps ?? 0} verified).`
+                : 'Transfer completed with verification issues. Inspect steps below.',
+            };
+            state.rvStatusMsg = res.activeUpdated ? 'Transfer completed' : `Transfer ${res.execution?.status || 'PARTIAL'}`;
+            await refreshAll({ silent: true });
+          })
+          .catch(async (err) => {
+            state.busy = false;
+            if (state.destroyed) return;
+            const structuredBlockers = Array.isArray(err?.data?.blockers) ? err.data.blockers : [];
+            if (err?.data?.execution || structuredBlockers.length > 0) {
+              state.lastExecutionResult = {
+                execution: err.data.execution || null,
+                blockers: structuredBlockers,
+                activeUpdated: false,
+                blocked: true,
+                message: err.message || 'Transfer blocked by safety interlocks.',
+              };
+            }
+            state.rvStatusMsg = `Transfer blocked: ${err.message || 'Check safety interlocks'}`;
+            if (state.rvViewMode === 'advanced') setError(err.message || 'Transfer failed.');
+            await refreshAll({ silent: true });
+          });
+        break;
+      }
+      case 'rv-direct-upload': {
+        if (!canOperate || state.busy) return;
+        const tpl = getTemplateById(state.selectedTemplateId);
+        if (!tpl) return;
+        state.busy = true;
+        apiJson(`/templates/${encodeURIComponent(tpl.id)}/upload`, {
+          method: 'POST',
+          body: {
+            name: '',
+            batchCode: String(state.batchCode || '').trim(),
+          },
+        })
+          .then(async (res) => {
+            state.busy = false;
+            if (state.destroyed) return;
+            if (res.recipe) {
+              await executeRvNavigation({ kind: 'pick-record', recipeId: res.recipe.id });
+              state.rvStatusMsg = 'Data record read';
+              state.lastExecutionResult = res.execution
+                ? {
+                    execution: res.execution,
+                    activeUpdated: false,
+                    blocked: false,
+                    message: `Read live values into "${res.recipe.name}" (#${res.recipe.recordNumber ?? '—'}).`,
+                  }
+                : null;
+              renderConsoleTab();
+            }
+          })
+          .catch((err) => {
+            state.busy = false;
+            if (!state.destroyed) {
+              state.rvStatusMsg = `Read failed: ${err.message || 'Check tag quality'}`;
+              setError(err.message || 'Failed to read from PLC.');
+              renderConsoleTab();
+            }
+          });
+        break;
+      }
+      case 'open-rollback': {
+        if (!canOperate || !id) return;
+        apiJson(`/executions/${encodeURIComponent(id)}`)
+          .then((data) => {
+            if (state.destroyed) return;
+            openModal({
+              type: 'confirm-rollback',
+              execution: data.execution,
+              error: '',
+            });
+          })
+          .catch((err) => {
+            if (!state.destroyed) setError(err.message || 'Failed to load execution steps for rollback.');
+          });
+        break;
+      }
+      case 'confirm-rollback': {
+        if (!canOperate || state.modal?.type !== 'confirm-rollback') return;
+        const m = state.modal;
+        m.error = '';
+        apiJson(`/executions/${encodeURIComponent(m.execution.id)}/rollback`, {
+          method: 'POST',
+          body: {},
+        })
+          .then(async (data) => {
+            if (state.destroyed) return;
+            state.lastExecutionResult = {
+              execution: data.execution,
+              blockers: [],
+              activeUpdated: false,
+              blocked: false,
+              message: `Rollback ${data.execution?.status || 'COMPLETE'}: restored ${data.execution?.verifiedSteps ?? 0}/${data.execution?.totalSteps ?? 0} step(s).`,
+            };
+            closeModal();
+            state.activeTab = 'console';
+            await refreshAll();
+          })
+          .catch((err) => {
+            if (state.destroyed || state.modal !== m) return;
+            m.error = err.message || 'Rollback failed.';
+            renderModal();
+          });
+        break;
+      }
       default:
         break;
     }
@@ -2850,23 +4519,119 @@ export async function renderModule(pane, ctx = {}) {
     const el = e.target;
     if (!el || !(el instanceof Element)) return;
 
-    // Console selects
-    if (el.hasAttribute('data-rec-console-template')) {
-      state.selectedTemplateId = el.value;
-      state.selectedRecipeId = '';
-      state.preview = null;
-      state.lastExecutionResult = null;
-      ensureConsoleSelection();
-      renderConsoleTab();
-      void loadPreview({ silent: false });
+    // Data-Record Matrix template selector
+    if (el.hasAttribute('data-rec-matrix-tpl')) {
+      state.matrixTemplateId = el.value;
+      renderMatrixTab();
       return;
     }
-    if (el.hasAttribute('data-rec-console-recipe')) {
-      state.selectedRecipeId = el.value;
-      state.preview = null;
-      state.lastExecutionResult = null;
-      renderConsoleTab();
-      void loadPreview({ silent: false });
+
+    // Step 3: Auto-commit live I/O field value on Tab / Blur
+    if (el.hasAttribute('data-rec-rv-io-input')) {
+      if (!canOperate || state.busy) return;
+      const tagId = el.getAttribute('data-rec-rv-io-input');
+      if (!tagId) return;
+      apiJson(`/internal-tags/${encodeURIComponent(tagId)}/write`, {
+        method: 'POST',
+        body: { value: el.value },
+      })
+        .then(async () => {
+          if (state.destroyed) return;
+          state.rvStatusMsg = 'Updated live I/O field value.';
+          await refreshAll({ silent: true });
+        })
+        .catch((err) => {
+          if (!state.destroyed) setError(err.message || 'Failed to write live I/O field value.');
+        });
+      return;
+    }
+
+    // Console selects & WinCC No.: jump boxes
+    if (el.hasAttribute('data-rec-console-template')) {
+      requestRvNavigation({ kind: 'pick-template', templateId: el.value });
+      return;
+    }
+    if (el.hasAttribute('data-rec-rv-tpl-num')) {
+      const targetNum = Number(el.value);
+      const match = state.templates.find((t) => Number(t.templateNumber) === targetNum);
+      if (match) requestRvNavigation({ kind: 'pick-template', templateId: match.id });
+      return;
+    }
+    if (el.hasAttribute('data-rec-rv-rec-num')) {
+      const targetNum = Number(el.value);
+      const match = state.recipes.find((r) => r.templateId === state.selectedTemplateId && Number(r.recordNumber) === targetNum);
+      if (match) {
+        requestRvNavigation({ kind: 'pick-record', recipeId: match.id });
+      } else {
+        state.rvRecordNumInput = el.value;
+      }
+      return;
+    }
+    // HMI Tags inline table editing & new table name
+    if (el.hasAttribute('data-rec-it-new-table')) {
+      state.tagTableNewTableName = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-it-edit') && state.tagTableEditingForm) {
+      state.tagTableEditingForm[el.getAttribute('data-rec-it-edit')] = el.value;
+      return;
+    }
+    // Engineering Studio inline element edit row
+    if (el.hasAttribute('data-rec-eng-editelem') && state.engEditingElemDraft) {
+      const key = el.getAttribute('data-rec-eng-editelem');
+      state.engEditingElemDraft[key] = el.value;
+      if (key === 'dataType') {
+        if (el.value === 'integer') {
+          if (state.engEditingElemDraft.minValue === '') state.engEditingElemDraft.minValue = '-32768';
+          if (state.engEditingElemDraft.maxValue === '') state.engEditingElemDraft.maxValue = '32767';
+        } else if (el.value === 'boolean' || el.value === 'string') {
+          state.engEditingElemDraft.minValue = '';
+          state.engEditingElemDraft.maxValue = '';
+        }
+        renderStudioTab();
+      }
+      return;
+    }
+    // Engineering Studio inline new recipe row
+    if (el.hasAttribute('data-rec-eng-newtpl')) {
+      const k = el.getAttribute('data-rec-eng-newtpl');
+      state.engInlineTplDraft[k] = el.value;
+      return;
+    }
+    // HMI Tags tab or modal inline add fields
+    if (el.hasAttribute('data-rec-it-field')) {
+      const k = el.getAttribute('data-rec-it-field');
+      if (state.modal?.type === 'internal-tags') state.modal.form[k] = el.value;
+      else if (state.activeTab === 'tags') state.tagTableForm[k] = el.value;
+      return;
+    }
+    // Engineering Studio inline element tag selector auto-fills metadata (WinCC Int default -32768..32767)
+    if (el.hasAttribute('data-rec-eng-elem')) {
+      const key = el.getAttribute('data-rec-eng-elem');
+      state.engInlineElemDraft[key] = el.value;
+      if (key === 'tagName') {
+        const meta = (state.tagsCtx.writableTags || []).find((t) => t.tag === el.value);
+        if (meta) {
+          const dt = inferDataTypeFromTag(meta.dataType);
+          const bounds = defaultBoundsForType(dt, meta);
+          state.engInlineElemDraft.dataType = dt;
+          if (!state.engInlineElemDraft.paramKey) state.engInlineElemDraft.paramKey = slugifyKey(meta.tag);
+          if (!state.engInlineElemDraft.label) state.engInlineElemDraft.label = meta.tag;
+          if (!state.engInlineElemDraft.unit && meta.unit) state.engInlineElemDraft.unit = meta.unit;
+          state.engInlineElemDraft.minValue = bounds.minValue !== null ? String(bounds.minValue) : '';
+          state.engInlineElemDraft.maxValue = bounds.maxValue !== null ? String(bounds.maxValue) : '';
+          renderStudioTab();
+        }
+      } else if (key === 'dataType') {
+        if (el.value === 'integer') {
+          if (state.engInlineElemDraft.minValue === '') state.engInlineElemDraft.minValue = '-32768';
+          if (state.engInlineElemDraft.maxValue === '') state.engInlineElemDraft.maxValue = '32767';
+        } else if (el.value === 'boolean' || el.value === 'string') {
+          state.engInlineElemDraft.minValue = '';
+          state.engInlineElemDraft.maxValue = '';
+        }
+        renderStudioTab();
+      }
       return;
     }
 
@@ -2897,6 +4662,76 @@ export async function renderModule(pane, ctx = {}) {
 
     // Modal fields
     if (!state.modal) return;
+
+    if (state.modal.type === 'compare-recipes') {
+      if (el.hasAttribute('data-rec-compare-tpl')) {
+        state.modal.templateId = el.value;
+        const tplRecs = state.recipes.filter((r) => r.templateId === el.value);
+        state.modal.leftRecipeId = tplRecs[0]?.id || '';
+        state.modal.rightRecipeId = tplRecs[1]?.id || tplRecs[0]?.id || '';
+        state.modal.diff = null;
+        renderModal();
+        return;
+      }
+      if (el.hasAttribute('data-rec-compare-left')) {
+        state.modal.leftRecipeId = el.value;
+        return;
+      }
+      if (el.hasAttribute('data-rec-compare-right')) {
+        state.modal.rightRecipeId = el.value;
+        return;
+      }
+      if (el.hasAttribute('data-rec-compare-changed-only')) {
+        state.modal.changedOnly = Boolean(el.checked);
+        renderModal();
+        return;
+      }
+    }
+
+    if (state.modal.type === 'scale-batch') {
+      if (el.hasAttribute('data-rec-scale-param')) {
+        const pk = el.getAttribute('data-rec-scale-param');
+        const set = new Set(state.modal.form.scalableParamKeys || []);
+        if (el.checked) set.add(pk);
+        else set.delete(pk);
+        state.modal.form.scalableParamKeys = [...set];
+        return;
+      }
+      if (el.hasAttribute('data-rec-scale-field')) {
+        const k = el.getAttribute('data-rec-scale-field');
+        state.modal.form[k] = el.value;
+        return;
+      }
+    }
+
+    if (state.modal.type === 'handshake-config' && el.hasAttribute('data-rec-hs-field')) {
+      const k = el.getAttribute('data-rec-hs-field');
+      state.modal.form[k] = el.type === 'checkbox' ? Boolean(el.checked) : el.value;
+      return;
+    }
+
+    if (state.modal.type === 'bulk-csv-import' && el.hasAttribute('data-rec-csv-file')) {
+      const file = el.files?.[0];
+      if (!file) return;
+      file.text().then((txt) => {
+        if (state.destroyed || state.modal?.type !== 'bulk-csv-import') return;
+        state.modal.csvText = txt;
+        state.modal.preview = null;
+        renderModal();
+      }).catch(() => {
+        if (state.modal?.type === 'bulk-csv-import') {
+          state.modal.error = 'Failed to read selected CSV file.';
+          renderModal();
+        }
+      });
+      return;
+    }
+
+    if (state.modal?.type === 'internal-tags' && el.hasAttribute('data-rec-it-field')) {
+      const k = el.getAttribute('data-rec-it-field');
+      state.modal.form[k] = el.value;
+      return;
+    }
 
     if (el.hasAttribute('data-rec-import-file') && state.modal.type === 'import-recipe') {
       const file = el.files?.[0];
@@ -2989,6 +4824,81 @@ export async function renderModule(pane, ctx = {}) {
       return;
     }
 
+    // Step 3: WinCC Runtime Recipe view combo box name & grid cell edits
+    if (el.hasAttribute('data-rec-rv-recname')) {
+      state.rvRecordNameInput = el.value;
+      state.rvDirty = true;
+      const saveBtn = bodyEl.querySelector('[data-rec-action="rv-save-record"]');
+      if (saveBtn) saveBtn.classList.add('primary');
+      return;
+    }
+    if (el.hasAttribute('data-rec-rv-rec-num')) {
+      state.rvRecordNumInput = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-rv-val')) {
+      const pk = el.getAttribute('data-rec-rv-val');
+      if (!state.rvBufferValues) {
+        const tpl = getTemplateById(state.selectedTemplateId);
+        state.rvBufferValues = tpl ? buildDefaultRecipeValuesMap(tpl) : {};
+      }
+      state.rvBufferValues[pk] = el.value;
+      state.rvDirty = true;
+      const saveBtn = bodyEl.querySelector('[data-rec-action="rv-save-record"]');
+      if (saveBtn) saveBtn.classList.add('primary');
+      return;
+    }
+
+    // HMI Tags inline new table name & edit row
+    if (el.hasAttribute('data-rec-it-new-table')) {
+      state.tagTableNewTableName = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-it-edit') && state.tagTableEditingForm) {
+      state.tagTableEditingForm[el.getAttribute('data-rec-it-edit')] = el.value;
+      return;
+    }
+    // Engineering Studio inline input edits
+    if (el.hasAttribute('data-rec-eng-editelem') && state.engEditingElemDraft) {
+      state.engEditingElemDraft[el.getAttribute('data-rec-eng-editelem')] = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-eng-newtpl')) {
+      const k = el.getAttribute('data-rec-eng-newtpl');
+      state.engInlineTplDraft[k] = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-eng-elem')) {
+      const k = el.getAttribute('data-rec-eng-elem');
+      state.engInlineElemDraft[k] = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-eng-newrec')) {
+      const k = el.getAttribute('data-rec-eng-newrec');
+      state.engInlineRecDraft[k] = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-eng-newrec-val')) {
+      const pk = el.getAttribute('data-rec-eng-newrec-val');
+      if (!state.engInlineRecDraft.values) state.engInlineRecDraft.values = {};
+      state.engInlineRecDraft.values[pk] = el.value;
+      return;
+    }
+    if (el.hasAttribute('data-rec-eng-edit-val')) {
+      const pk = el.getAttribute('data-rec-eng-edit-val');
+      if (!state.engEditingValues) state.engEditingValues = {};
+      state.engEditingValues[pk] = el.value;
+      return;
+    }
+
+    // HMI Tags tab or modal inline add fields
+    if (el.hasAttribute('data-rec-it-field')) {
+      const k = el.getAttribute('data-rec-it-field');
+      if (state.modal?.type === 'internal-tags') state.modal.form[k] = el.value;
+      else if (state.activeTab === 'tags') state.tagTableForm[k] = el.value;
+      return;
+    }
+
     if (el.getAttribute('data-rec-filter') === 'rec-search') {
       state.recFilterSearch = el.value;
       if (state.searchTimer) clearTimeout(state.searchTimer);
@@ -3002,6 +4912,21 @@ export async function renderModule(pane, ctx = {}) {
     }
 
     if (!state.modal) return;
+
+    if (state.modal.type === 'scale-batch' && el.hasAttribute('data-rec-scale-field')) {
+      const k = el.getAttribute('data-rec-scale-field');
+      state.modal.form[k] = el.value;
+      return;
+    }
+    if (state.modal.type === 'handshake-config' && el.hasAttribute('data-rec-hs-field')) {
+      const k = el.getAttribute('data-rec-hs-field');
+      state.modal.form[k] = el.value;
+      return;
+    }
+    if (state.modal.type === 'bulk-csv-import' && el.hasAttribute('data-rec-csv-text')) {
+      state.modal.csvText = el.value;
+      return;
+    }
 
     if (el.hasAttribute('data-rec-mfield') && state.modal.form) {
       const key = el.getAttribute('data-rec-mfield');
@@ -3021,6 +4946,138 @@ export async function renderModule(pane, ctx = {}) {
       const row = state.modal.form.parameters[idx];
       if (row && key) row[key] = el.value;
     }
+  }, { signal: state.abortController.signal });
+
+  pane.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const el = e.target;
+    if (!el || !(el instanceof Element)) return;
+
+    // Step 3: Live I/O field write on Enter
+    if (el.hasAttribute('data-rec-rv-io-input')) {
+      if (!canOperate || state.busy) return;
+      const tagId = el.getAttribute('data-rec-rv-io-input');
+      if (!tagId) return;
+      e.preventDefault();
+      apiJson(`/internal-tags/${encodeURIComponent(tagId)}/write`, {
+        method: 'POST',
+        body: { value: el.value },
+      })
+        .then(async () => {
+          if (state.destroyed) return;
+          setNotice('Updated live I/O field value.');
+          await refreshAll();
+        })
+        .catch((err) => {
+          if (!state.destroyed) setError(err.message || 'Failed to write live I/O field value.');
+        });
+      return;
+    }
+
+    // Step 1: HMI Tags new tag table submit on Enter
+    if (el.hasAttribute('data-rec-it-new-table')) {
+      e.preventDefault();
+      const addBtn = bodyEl.querySelector('[data-rec-action="it-add-table"]');
+      if (addBtn && !addBtn.hasAttribute('disabled') && typeof addBtn.click === 'function') addBtn.click();
+      return;
+    }
+
+    // Step 1: HMI Tags inline edit save on Enter
+    if (el.hasAttribute('data-rec-it-edit')) {
+      e.preventDefault();
+      const rootEl = state.modal?.type === 'internal-tags' ? modalHostEl : bodyEl;
+      const saveBtn = rootEl.querySelector('[data-rec-action="it-save-edit"]');
+      if (saveBtn && !saveBtn.hasAttribute('disabled') && typeof saveBtn.click === 'function') saveBtn.click();
+      return;
+    }
+
+    // Step 1: HMI Tags inline <Add new> submit on Enter (works in tab or modal)
+    if (el.hasAttribute('data-rec-it-field')) {
+      e.preventDefault();
+      const rootEl = state.modal?.type === 'internal-tags' ? modalHostEl : bodyEl;
+      const addBtn = rootEl.querySelector('[data-rec-action="it-create"]');
+      if (addBtn && !addBtn.hasAttribute('disabled') && typeof addBtn.click === 'function') addBtn.click();
+      return;
+    }
+
+    // Step 2: Elements inline edit save on Enter
+    if (el.hasAttribute('data-rec-eng-editelem')) {
+      e.preventDefault();
+      const saveBtn = bodyEl.querySelector('[data-rec-action="eng-save-element"]');
+      if (saveBtn && !saveBtn.hasAttribute('disabled') && typeof saveBtn.click === 'function') saveBtn.click();
+      return;
+    }
+
+    // Step 3: Pressing Enter in Data Record Name jumps to row 0 value cell
+    if (el.hasAttribute('data-rec-rv-recname')) {
+      e.preventDefault();
+      state.rvSelectedRowIdx = 0;
+      const firstCell = bodyEl.querySelector('[data-rec-rv-row-idx="0"]');
+      if (firstCell && typeof firstCell.focus === 'function') {
+        firstCell.focus();
+        if (typeof firstCell.select === 'function') firstCell.select();
+      }
+      return;
+    }
+
+    // Step 3: Row-by-row Enter navigation in Entry Name | Value grid
+    if (el.hasAttribute('data-rec-rv-val')) {
+      e.preventDefault();
+      const curIdx = Number(el.getAttribute('data-rec-rv-row-idx') || 0);
+      const nextIdx = curIdx + 1;
+      const nextCell = bodyEl.querySelector(`[data-rec-rv-row-idx="${nextIdx}"]`);
+      if (nextCell && typeof nextCell.focus === 'function') {
+        state.rvSelectedRowIdx = nextIdx;
+        nextCell.focus();
+        if (typeof nextCell.select === 'function') nextCell.select();
+      } else {
+        const saveBtn = bodyEl.querySelector('[data-rec-action="rv-save-record"]');
+        if (saveBtn && typeof saveBtn.focus === 'function') saveBtn.focus();
+      }
+      return;
+    }
+
+    // Step 2: Top Recipes inline <Add new> submit on Enter
+    if (el.hasAttribute('data-rec-eng-newtpl')) {
+      e.preventDefault();
+      const addBtn = bodyEl.querySelector('[data-rec-action="eng-quick-add-template"]');
+      if (addBtn && !addBtn.hasAttribute('disabled') && typeof addBtn.click === 'function') addBtn.click();
+      return;
+    }
+
+    // Step 2: Elements inline <Add new> submit on Enter
+    if (el.hasAttribute('data-rec-eng-elem')) {
+      e.preventDefault();
+      const addBtn = bodyEl.querySelector('[data-rec-action="eng-quick-add-element"]');
+      if (addBtn && !addBtn.hasAttribute('disabled') && typeof addBtn.click === 'function') addBtn.click();
+      return;
+    }
+
+    // Step 2: Data records inline <Add new> submit on Enter
+    if (el.hasAttribute('data-rec-eng-newrec') || el.hasAttribute('data-rec-eng-newrec-val')) {
+      e.preventDefault();
+      const addBtn = bodyEl.querySelector('[data-rec-action="eng-quick-add-record"]');
+      if (addBtn && !addBtn.hasAttribute('disabled') && typeof addBtn.click === 'function') addBtn.click();
+    }
+  }, { signal: state.abortController.signal });
+
+  pane.addEventListener('focusin', (e) => {
+    const el = e.target;
+    if (!el || !(el instanceof Element) || !el.hasAttribute('data-rec-rv-row-idx')) return;
+    const idx = Number(el.getAttribute('data-rec-rv-row-idx') || 0);
+    state.rvSelectedRowIdx = idx;
+    bodyEl.querySelectorAll('[data-rec-rv-row-idx]').forEach((inp) => {
+      const i = Number(inp.getAttribute('data-rec-rv-row-idx') || -1);
+      if (i === idx) {
+        inp.style.background = '#0066cc';
+        inp.style.color = '#ffffff';
+        inp.style.borderColor = '#0052a3';
+      } else {
+        inp.style.background = 'var(--bg-input)';
+        inp.style.color = 'var(--text-primary)';
+        inp.style.borderColor = '';
+      }
+    });
   }, { signal: state.abortController.signal });
 
   if (typeof document !== 'undefined') {

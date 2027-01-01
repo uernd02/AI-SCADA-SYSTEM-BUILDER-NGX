@@ -1,0 +1,10 @@
+{
+  "id": "trends",
+  "name": "Trends",
+  "shortLabel": "Trends",
+  "group": "Data & Analytics",
+  "order": 40,
+  "defaultEnabled": true,
+  "softDepends": ["historian"],
+  "description": "Multi-axis live & historical trend analysis with server-side LTTB/Min-Max downsampling, unlimited numeric tags & zoom ranges."
+}

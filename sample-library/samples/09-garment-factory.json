@@ -1,0 +1,314 @@
+{
+  "slug": "09-garment-factory",
+  "order": 9,
+  "title": "RMG Garment Factory Floor KPI & Utility Sub-Metering SCADA",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-garment",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Generate a 2D+3D Garment Factory SCADA integrating sewing/finishing line shift productivity KPIs (SMV, WIP, target vs actual) with floor electrical power and compressed air utility telemetry.",
+  "projectName": "Narayanganj LEED RMG Factory SCADA",
+  "clientName": "Padma Apparels Group",
+  "location": "Fatullah, Narayanganj",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "garment-factory",
+  "companionSliceIds": [],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 2,
+    "meters": 20,
+    "inverters": 0,
+    "equipment": 16,
+    "sensors": 18,
+    "targetTags": 460
+  },
+  "sites": [
+    {
+      "siteId": "site-09-garment-factory",
+      "siteName": "Narayanganj LEED RMG Factory SCADA",
+      "sectorType": "ind-garment",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "garment-factory"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-09-garment-factory",
+      "uid": "uid-ent-09-garment-factory",
+      "siteId": "site-09-garment-factory",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Padma Apparels Group",
+      "children": [
+        {
+          "id": "site-09-garment-factory",
+          "uid": "uid-site-09-garment-factory",
+          "siteId": "site-09-garment-factory",
+          "parentId": "ent-09-garment-factory",
+          "nodeType": "SITE",
+          "displayName": "Narayanganj LEED RMG Factory SCADA",
+          "location": "Fatullah, Narayanganj",
+          "children": [
+            {
+              "id": "area-09-garment-factory",
+              "uid": "uid-area-09-garment-factory",
+              "siteId": "site-09-garment-factory",
+              "parentId": "site-09-garment-factory",
+              "nodeType": "AREA",
+              "displayName": "Sewing Floors 1-4 & Finishing",
+              "children": [
+                {
+                  "id": "gw-09-garment-factory-01",
+                  "uid": "uid-gw-09-garment-factory-01",
+                  "siteId": "site-09-garment-factory",
+                  "parentId": "area-09-garment-factory",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "Modbus TCP / MQTT"
+                },
+                {
+                  "id": "dev-09-garment-factory-primary-01",
+                  "uid": "uid-site-09-garment-factory-dev-09-garment-factory-primary-01",
+                  "siteId": "site-09-garment-factory",
+                  "parentId": "area-09-garment-factory",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Schneider PM2230 / NGX Edge KPI Collector",
+                  "protocol": "Modbus TCP / MQTT",
+                  "tagsCount": 92
+                },
+                {
+                  "id": "dev-09-garment-factory-aux-02",
+                  "uid": "uid-site-09-garment-factory-aux-02",
+                  "siteId": "site-09-garment-factory",
+                  "parentId": "area-09-garment-factory",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Schneider PM2230 / NGX Edge KPI Collector",
+                  "protocol": "Modbus TCP / MQTT",
+                  "tagsCount": 69
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "Modbus TCP / MQTT"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-garment",
+      "deviceModel": "Schneider PM2230 / NGX Edge KPI Collector",
+      "registerMapCount": 3,
+      "reusedAcrossDevices": 20
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-09-garment-factory-dev-09-garment-factory-primary-01",
+        "deviceId": "dev-09-garment-factory-primary-01",
+        "siteId": "site-09-garment-factory",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": {
+          "factor": 100
+        }
+      },
+      {
+        "deviceUid": "uid-site-09-garment-factory-aux-02",
+        "deviceId": "dev-09-garment-factory-aux-02",
+        "siteId": "site-09-garment-factory",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-09-garment-factory-01",
+      "uid": "uid-tag-09-garment-factory-01",
+      "siteId": "site-09-garment-factory",
+      "deviceUid": "uid-site-09-garment-factory-dev-09-garment-factory-primary-01",
+      "tagName": "LINE_ACTUAL_PRODUCTIVITY_PCT",
+      "address": "40701",
+      "dataType": "FLOAT32",
+      "rawUnit": "ratio (0..1)",
+      "unit": "%",
+      "scaleFactor": 100,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/garment-factory.json"
+    },
+    {
+      "tagId": "tag-09-garment-factory-02",
+      "uid": "uid-tag-09-garment-factory-02",
+      "siteId": "site-09-garment-factory",
+      "deviceUid": "uid-site-09-garment-factory-dev-09-garment-factory-primary-01",
+      "tagName": "SEWING_FLOOR_KW",
+      "address": "40703",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-09-garment-factory-03",
+      "uid": "uid-tag-09-garment-factory-03",
+      "siteId": "site-09-garment-factory",
+      "deviceUid": "uid-site-09-garment-factory-dev-09-garment-factory-primary-01",
+      "tagName": "COMP_AIR_HEADER_KPA",
+      "address": "40705",
+      "dataType": "FLOAT32",
+      "rawUnit": "kPa",
+      "unit": "kPa",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "garment-sewing-floor-utilities",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-09-garment-factory-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "LINE_ACTUAL_PRODUCTIVITY_PCT"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-09-garment-factory-01",
+      "tagName": "LINE_ACTUAL_PRODUCTIVITY_PCT",
+      "severity": "MEDIUM",
+      "condition": "LT",
+      "threshold": 65,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Line shift productivity below 65% target alert"
+    },
+    {
+      "ruleId": "alm-09-garment-factory-02",
+      "tagName": "COMP_AIR_HEADER_KPA",
+      "severity": "HIGH",
+      "condition": "LT",
+      "threshold": 600,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Compressed air header pressure drop"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 86400,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "LINE_ACTUAL_PRODUCTIVITY_PCT",
+          "SEWING_FLOOR_KW",
+          "COMP_AIR_HEADER_KPA"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "garment-factory",
+    "count": 150,
+    "validCount": 150,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 11682.490758,
+    "min": 23.370548,
+    "max": 99.138889,
+    "avg": 77.883272,
+    "dailyTotal": 1460.311345,
+    "dailyTotalsByDateUtc": {
+      "2015-01-01": 1365.550142,
+      "2015-01-03": 1685.824011,
+      "2015-01-04": 1638.366047,
+      "2015-01-05": 1751.259723,
+      "2015-01-06": 1691.566385,
+      "2015-01-07": 1685.667122,
+      "2015-01-08": 1672.72329,
+      "2015-01-10": 191.534038
+    },
+    "unit": "%",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "5410cccd9cc68218ca7088ba5ed7cfd5bda25b23dca16db7bba55c7768e91dc9",
+    "normalizedSha256": "e917bf43afc9de04881ff5df29cf0a8abb8a70531c3e4f6803551708aa0c85de",
+    "provenance": {
+      "exactFile": "raw/uci_garment_597_slice.csv",
+      "reuseTerms": "CC BY 4.0 — redistribution permitted with UCI #597 attribution.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

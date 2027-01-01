@@ -1,0 +1,92 @@
+# Declarative Model Router Configuration (LiteLLM-backed)
+# SECURITY INVARIANT: Never put raw API keys in this file!
+# Keys are injected strictly via environment variables or runtime RAM secret store.
+
+default_profile: "balanced"
+
+providers:
+  ollama_local:
+    kind: "ollama"
+    display_name: "Local Ollama / Qwen (WiFi LAN)"
+    api_base: "http://127.0.0.1:11434"
+    default_model: "ollama/qwen2.5:7b"
+    timeout_seconds: 90
+    enabled: true
+    capabilities: ["fast_json", "local_private", "tool_calling"]
+
+  gemini:
+    kind: "gemini"
+    display_name: "Google Gemini API"
+    api_key_env: "GEMINI_API_KEY"
+    default_model: "gemini/gemini-2.5-flash"
+    vision_model: "gemini/gemini-2.5-flash"
+    reasoning_model: "gemini/gemini-2.5-pro"
+    timeout_seconds: 90
+    enabled: true
+    capabilities: ["reasoning", "tool_calling", "vision", "design_architect", "fast_json"]
+
+  openai:
+    kind: "openai"
+    display_name: "OpenAI API"
+    api_key_env: "OPENAI_API_KEY"
+    default_model: "openai/gpt-4.1-mini"
+    vision_model: "openai/gpt-4.1-mini"
+    reasoning_model: "openai/gpt-4.1"
+    timeout_seconds: 90
+    enabled: true
+    capabilities: ["reasoning", "tool_calling", "vision", "design_architect", "fast_json"]
+
+  # Optional Free / Low-Cost Cloud API Slots (Enable anytime with zero code rebuild)
+  groq_free:
+    kind: "groq"
+    display_name: "Groq Cloud (Optional Free Tier)"
+    api_key_env: "GROQ_API_KEY"
+    default_model: "groq/llama-3.3-70b-versatile"
+    timeout_seconds: 60
+    enabled: false
+    capabilities: ["fast_json", "tool_calling"]
+
+  openrouter:
+    kind: "openrouter"
+    display_name: "OpenRouter (Optional Free/Multi-Model)"
+    api_key_env: "OPENROUTER_API_KEY"
+    default_model: "openrouter/deepseek/deepseek-chat-v3-0324:free"
+    timeout_seconds: 90
+    enabled: false
+    capabilities: ["reasoning", "design_architect", "tool_calling"]
+
+  deepseek:
+    kind: "deepseek"
+    display_name: "DeepSeek API (Optional)"
+    api_key_env: "DEEPSEEK_API_KEY"
+    default_model: "deepseek/deepseek-chat"
+    timeout_seconds: 90
+    enabled: false
+    capabilities: ["reasoning", "design_architect", "tool_calling"]
+
+# Capability-based routing profiles with automatic ordered failover
+routing_profiles:
+  balanced:
+    planner: ["gemini", "openai", "ollama_local"]
+    architect: ["gemini", "openai", "ollama_local"]
+    device_faceplate: ["gemini", "openai", "ollama_local"]
+    svg_artisan: ["gemini", "openai", "ollama_local"]
+    cad_robotics: ["gemini", "openai", "ollama_local"]
+    verifier: ["gemini", "openai", "ollama_local"]
+    vision_critic: ["gemini", "openai"]
+  local_first:
+    planner: ["ollama_local", "gemini", "openai"]
+    architect: ["ollama_local", "gemini", "openai"]
+    device_faceplate: ["ollama_local", "gemini", "openai"]
+    svg_artisan: ["ollama_local", "gemini", "openai"]
+    cad_robotics: ["ollama_local", "gemini", "openai"]
+    verifier: ["ollama_local", "gemini", "openai"]
+    vision_critic: ["gemini", "openai"]
+  openai_first:
+    planner: ["openai", "gemini", "ollama_local"]
+    architect: ["openai", "gemini", "ollama_local"]
+    device_faceplate: ["openai", "gemini", "ollama_local"]
+    svg_artisan: ["openai", "gemini", "ollama_local"]
+    cad_robotics: ["openai", "gemini", "ollama_local"]
+    verifier: ["openai", "gemini", "ollama_local"]
+    vision_critic: ["openai", "gemini"]

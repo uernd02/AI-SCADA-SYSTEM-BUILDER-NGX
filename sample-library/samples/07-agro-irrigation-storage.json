@@ -1,0 +1,336 @@
+{
+  "slug": "07-agro-irrigation-storage",
+  "order": 7,
+  "title": "Smart Agro Precision Irrigation & Cold Storage SCADA",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-agro",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Create a 2D+3D Smart Agro SCADA covering multi-depth soil moisture telemetry (2in to 40in), ambient weather (°F converted to °C), solar-powered borehole irrigation pumps, and potato cold-storage rooms.",
+  "projectName": "Bogura Precision Irrigation & Cold Storage",
+  "clientName": "Barendra Agro Tech",
+  "location": "Bogura, Bangladesh",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "agro-irrigation-storage",
+  "companionSliceIds": [
+    "agro-scan-temp-c"
+  ],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 2,
+    "meters": 4,
+    "inverters": 2,
+    "equipment": 10,
+    "sensors": 20,
+    "targetTags": 280
+  },
+  "sites": [
+    {
+      "siteId": "site-07-agro-irrigation-storage",
+      "siteName": "Bogura Precision Irrigation & Cold Storage",
+      "sectorType": "ind-agro",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "agro-irrigation-storage"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-07-agro-irrigation-storage",
+      "uid": "uid-ent-07-agro-irrigation-storage",
+      "siteId": "site-07-agro-irrigation-storage",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Barendra Agro Tech",
+      "children": [
+        {
+          "id": "site-07-agro-irrigation-storage",
+          "uid": "uid-site-07-agro-irrigation-storage",
+          "siteId": "site-07-agro-irrigation-storage",
+          "parentId": "ent-07-agro-irrigation-storage",
+          "nodeType": "SITE",
+          "displayName": "Bogura Precision Irrigation & Cold Storage",
+          "location": "Bogura, Bangladesh",
+          "children": [
+            {
+              "id": "area-07-agro-irrigation-storage",
+              "uid": "uid-area-07-agro-irrigation-storage",
+              "siteId": "site-07-agro-irrigation-storage",
+              "parentId": "site-07-agro-irrigation-storage",
+              "nodeType": "AREA",
+              "displayName": "Zone A Drip Fields & Cold Store",
+              "children": [
+                {
+                  "id": "gw-07-agro-irrigation-storage-01",
+                  "uid": "uid-gw-07-agro-irrigation-storage-01",
+                  "siteId": "site-07-agro-irrigation-storage",
+                  "parentId": "area-07-agro-irrigation-storage",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "MQTT Sparkplug B / Modbus RTU"
+                },
+                {
+                  "id": "dev-07-agro-irrigation-storage-primary-01",
+                  "uid": "uid-site-07-agro-irrigation-storage-dev-07-agro-irrigation-storage-primary-01",
+                  "siteId": "site-07-agro-irrigation-storage",
+                  "parentId": "area-07-agro-irrigation-storage",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Stevens HydraProbe / LoRaWAN Field Gateway",
+                  "protocol": "MQTT Sparkplug B / Modbus RTU",
+                  "tagsCount": 56
+                },
+                {
+                  "id": "dev-07-agro-irrigation-storage-aux-02",
+                  "uid": "uid-site-07-agro-irrigation-storage-aux-02",
+                  "siteId": "site-07-agro-irrigation-storage",
+                  "parentId": "area-07-agro-irrigation-storage",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Stevens HydraProbe / LoRaWAN Field Gateway",
+                  "protocol": "MQTT Sparkplug B / Modbus RTU",
+                  "tagsCount": 42
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "MQTT Sparkplug B / Modbus RTU"
+    ],
+    "pollIntervalMs": 5000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-agro",
+      "deviceModel": "Stevens HydraProbe / LoRaWAN Field Gateway",
+      "registerMapCount": 3,
+      "reusedAcrossDevices": 6
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-07-agro-irrigation-storage-dev-07-agro-irrigation-storage-primary-01",
+        "deviceId": "dev-07-agro-irrigation-storage-primary-01",
+        "siteId": "site-07-agro-irrigation-storage",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-07-agro-irrigation-storage-aux-02",
+        "deviceId": "dev-07-agro-irrigation-storage-aux-02",
+        "siteId": "site-07-agro-irrigation-storage",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-07-agro-irrigation-storage-01",
+      "uid": "uid-tag-07-agro-irrigation-storage-01",
+      "siteId": "site-07-agro-irrigation-storage",
+      "deviceUid": "uid-site-07-agro-irrigation-storage-dev-07-agro-irrigation-storage-primary-01",
+      "tagName": "ZONEA_SOIL_MOISTURE_2IN_PCT",
+      "address": "40601",
+      "dataType": "FLOAT32",
+      "rawUnit": "pct",
+      "unit": "%",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/agro-irrigation-storage.json"
+    },
+    {
+      "tagId": "tag-07-agro-irrigation-storage-02",
+      "uid": "uid-tag-07-agro-irrigation-storage-02",
+      "siteId": "site-07-agro-irrigation-storage",
+      "deviceUid": "uid-site-07-agro-irrigation-storage-dev-07-agro-irrigation-storage-primary-01",
+      "tagName": "FIELD_AIR_TEMP_C",
+      "address": "40603",
+      "dataType": "FLOAT32",
+      "rawUnit": "degF",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-07-agro-irrigation-storage-03",
+      "uid": "uid-tag-07-agro-irrigation-storage-03",
+      "siteId": "site-07-agro-irrigation-storage",
+      "deviceUid": "uid-site-07-agro-irrigation-storage-dev-07-agro-irrigation-storage-primary-01",
+      "tagName": "COLDSTORE_01_TEMP_C",
+      "address": "40605",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "agro-greenhouse-irrigation-coldstore",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-07-agro-irrigation-storage-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "ZONEA_SOIL_MOISTURE_2IN_PCT"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-07-agro-irrigation-storage-01",
+      "tagName": "ZONEA_SOIL_MOISTURE_2IN_PCT",
+      "severity": "HIGH",
+      "condition": "LT",
+      "threshold": 20,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Root-zone soil moisture below 20% irrigation trigger"
+    },
+    {
+      "ruleId": "alm-07-agro-irrigation-storage-02",
+      "tagName": "COLDSTORE_01_TEMP_C",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 6,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Cold storage chamber temperature excursion"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 86400,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "ZONEA_SOIL_MOISTURE_2IN_PCT",
+          "FIELD_AIR_TEMP_C",
+          "COLDSTORE_01_TEMP_C"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "agro-irrigation-storage",
+    "count": 30,
+    "validCount": 30,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 815.3,
+    "min": 18.8,
+    "max": 35.6,
+    "avg": 27.176667,
+    "dailyTotal": 27.176667,
+    "dailyTotalsByDateUtc": {
+      "2026-11-01": 31,
+      "2026-11-02": 29.6,
+      "2026-11-03": 32,
+      "2026-11-04": 32.7,
+      "2026-11-05": 31.3,
+      "2026-11-06": 30.4,
+      "2026-11-07": 29,
+      "2026-11-08": 27.9,
+      "2026-11-09": 27,
+      "2026-11-10": 26,
+      "2026-11-11": 27.4,
+      "2026-11-12": 27.4,
+      "2026-11-13": 26.4,
+      "2026-11-14": 25.1,
+      "2026-11-15": 24.3,
+      "2026-11-16": 23.6,
+      "2026-11-17": 22.6,
+      "2026-11-18": 21.9,
+      "2026-11-19": 21.1,
+      "2026-11-20": 20.4,
+      "2026-11-21": 19.7,
+      "2026-11-22": 19.5,
+      "2026-11-23": 19.4,
+      "2026-11-24": 18.8,
+      "2026-11-25": 35.6,
+      "2026-11-26": 34.4,
+      "2026-11-27": 32.2,
+      "2026-11-28": 31.5,
+      "2026-11-29": 34.5,
+      "2026-11-30": 32.6
+    },
+    "unit": "%",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "b3cfffea84cdc809889d1b26fb275d0323cd5d6a19a03c2b584e6c3a7623adee",
+    "normalizedSha256": "3694d0cbf2727b00f31316f981878efd1a8a6e228dbf9bad3124b3898115e5bb",
+    "provenance": {
+      "exactFile": "raw/usda_scan_slice.json",
+      "reuseTerms": "US Government Public Domain — unrestricted reuse and redistribution.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

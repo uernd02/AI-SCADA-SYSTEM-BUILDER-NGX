@@ -1,0 +1,308 @@
+{
+  "slug": "17-hotel",
+  "order": 17,
+  "title": "5-Star Luxury Hotel BMS, Domestic Hot Water & Energy SCADA",
+  "sectorCategory": "Commercial",
+  "templateId": "com-hotel",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Generate a 2D+3D Luxury Hotel BMS/SCADA tracking hourly building electricity replay (BDG2 lodging meter), chiller/heat-pump domestic hot water loops, guestroom FCU occupancy setbacks, and laundry steam.",
+  "projectName": "Gulshan Grand 5-Star Hotel BMS",
+  "clientName": "Bengal Hospitality Group",
+  "location": "Gulshan-2, Dhaka",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "hotel",
+  "companionSliceIds": [],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 3,
+    "meters": 22,
+    "inverters": 0,
+    "equipment": 16,
+    "sensors": 36,
+    "targetTags": 560
+  },
+  "sites": [
+    {
+      "siteId": "site-17-hotel",
+      "siteName": "Gulshan Grand 5-Star Hotel BMS",
+      "sectorType": "com-hotel",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "hotel"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-17-hotel",
+      "uid": "uid-ent-17-hotel",
+      "siteId": "site-17-hotel",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Bengal Hospitality Group",
+      "children": [
+        {
+          "id": "site-17-hotel",
+          "uid": "uid-site-17-hotel",
+          "siteId": "site-17-hotel",
+          "parentId": "ent-17-hotel",
+          "nodeType": "SITE",
+          "displayName": "Gulshan Grand 5-Star Hotel BMS",
+          "location": "Gulshan-2, Dhaka",
+          "children": [
+            {
+              "id": "area-17-hotel",
+              "uid": "uid-area-17-hotel",
+              "siteId": "site-17-hotel",
+              "parentId": "site-17-hotel",
+              "nodeType": "AREA",
+              "displayName": "Guest Tower & Basement MEP Plant",
+              "children": [
+                {
+                  "id": "gw-17-hotel-01",
+                  "uid": "uid-gw-17-hotel-01",
+                  "siteId": "site-17-hotel",
+                  "parentId": "area-17-hotel",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "BACnet/IP / Modbus TCP"
+                },
+                {
+                  "id": "dev-17-hotel-primary-01",
+                  "uid": "uid-site-17-hotel-dev-17-hotel-primary-01",
+                  "siteId": "site-17-hotel",
+                  "parentId": "area-17-hotel",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Delta Controls / BDG2 Lodging Meter Profile",
+                  "protocol": "BACnet/IP / Modbus TCP",
+                  "tagsCount": 112
+                },
+                {
+                  "id": "dev-17-hotel-aux-02",
+                  "uid": "uid-site-17-hotel-aux-02",
+                  "siteId": "site-17-hotel",
+                  "parentId": "area-17-hotel",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Delta Controls / BDG2 Lodging Meter Profile",
+                  "protocol": "BACnet/IP / Modbus TCP",
+                  "tagsCount": 84
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "BACnet/IP / Modbus TCP"
+    ],
+    "pollIntervalMs": 5000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-com-hotel",
+      "deviceModel": "Delta Controls / BDG2 Lodging Meter Profile",
+      "registerMapCount": 3,
+      "reusedAcrossDevices": 22
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-17-hotel-dev-17-hotel-primary-01",
+        "deviceId": "dev-17-hotel-primary-01",
+        "siteId": "site-17-hotel",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 47808,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-17-hotel-aux-02",
+        "deviceId": "dev-17-hotel-aux-02",
+        "siteId": "site-17-hotel",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 47808,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-17-hotel-01",
+      "uid": "uid-tag-17-hotel-01",
+      "siteId": "site-17-hotel",
+      "deviceUid": "uid-site-17-hotel-dev-17-hotel-primary-01",
+      "tagName": "HOTEL_MAIN_METER_KWH",
+      "address": "41201",
+      "dataType": "FLOAT32",
+      "rawUnit": "kWh",
+      "unit": "kWh",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/hotel.json"
+    },
+    {
+      "tagId": "tag-17-hotel-02",
+      "uid": "uid-tag-17-hotel-02",
+      "siteId": "site-17-hotel",
+      "deviceUid": "uid-site-17-hotel-dev-17-hotel-primary-01",
+      "tagName": "DHW_CALORIFIER_TEMP_C",
+      "address": "AI:501",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-17-hotel-03",
+      "uid": "uid-tag-17-hotel-03",
+      "siteId": "site-17-hotel",
+      "deviceUid": "uid-site-17-hotel-dev-17-hotel-primary-01",
+      "tagName": "BALLROOM_CO2_PPM",
+      "address": "AI:502",
+      "dataType": "FLOAT32",
+      "rawUnit": "ppm",
+      "unit": "ppm",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "hotel-tower-mep-basement",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-17-hotel-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "HOTEL_MAIN_METER_KWH"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-17-hotel-01",
+      "tagName": "DHW_CALORIFIER_TEMP_C",
+      "severity": "CRITICAL",
+      "condition": "LT",
+      "threshold": 60,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Legionella thermal storage minimum (< 60°C) alert"
+    },
+    {
+      "ruleId": "alm-17-hotel-02",
+      "tagName": "HOTEL_MAIN_METER_KWH",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 60,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Hourly hotel demand peak threshold exceeded"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 3600,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "HOTEL_MAIN_METER_KWH",
+          "DHW_CALORIFIER_TEMP_C",
+          "BALLROOM_CO2_PPM"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "hotel",
+    "count": 96,
+    "validCount": 96,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 3168.6,
+    "min": 14.3,
+    "max": 57.7,
+    "avg": 33.00625,
+    "dailyTotal": 792.15,
+    "dailyTotalsByDateUtc": {
+      "2016-01-01": 805.4,
+      "2016-01-02": 789.3,
+      "2016-01-03": 795.7,
+      "2016-01-04": 778.2
+    },
+    "unit": "kWh",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "29443cd7d39918821f78f597e96effda7e81ed802ab2a2008782c7302ea6db49",
+    "normalizedSha256": "ac5154e6d7debbd04de295364f5f2e72159eddc514f6f03ba173120fa3bb77a5",
+    "provenance": {
+      "exactFile": "raw/bdg2_electricity_slice.csv",
+      "reuseTerms": "MIT License — unrestricted commercial & test use with BDG2 MIT notice.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

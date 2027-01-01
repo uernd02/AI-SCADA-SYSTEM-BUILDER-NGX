@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MERGE AI SCADA SYSTEM BUILDER — WinCC Engineering Workstation</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='2' fill='%231c2026'/%3E%3Crect x='4' y='5' width='4.5' height='22' fill='%232d5991'/%3E%3Cpolyline points='12,25 12,7 18.5,18 25,7 25,25' stroke='%23eef2f6' stroke-width='2.4' fill='none' stroke-linecap='square'/%3E%3Crect x='23' y='23' width='4' height='4' fill='%23df8220'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/workstation.css" />
+  <link rel="stylesheet" href="/css/wincc-tia.css" />
+  <link rel="stylesheet" href="/modules/workspace-splitter/presentation/splitter.css" />
+  <link rel="stylesheet" href="/modules/lan-sync/styles/lan-sync.css" />
+  <link rel="stylesheet" href="/modules/display-profile/presentation/styles.css" />
+  <link rel="stylesheet" href="/modules/comm-device-picker/presentation/devicePicker.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/three.module.min.js",
+      "three/addons/": "/vendor/three/addons/",
+      "three/addons/loaders/GLTFLoader.js": "/vendor/three/GLTFLoader.js",
+      "three/addons/controls/TransformControls.js": "/vendor/three/TransformControls.js",
+      "three/addons/utils/BufferGeometryUtils.js": "/vendor/three/BufferGeometryUtils.js"
+    }
+  }
+  </script>
+</head>
+<body>
+<div class="tia-shell" id="appShell">
+  <!-- ==================== 1. WINDOW TITLEBAR ==================== -->
+  <header class="tia-titlebar" id="tiaTitlebar">
+    <div class="tia-titlebar-left">
+      <div class="tia-focus-menu-wrap" id="tiaFocusMenuWrap">
+        <button type="button" class="tia-focus-icon-btn" id="tiaFocusMenuBtn" title="Workspace Navigation Menu" aria-haspopup="true" aria-expanded="false" aria-label="Workspace Menu">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
+        </button>
+        <div class="tia-focus-dropdown" id="tiaFocusMenuDd" role="menu" aria-label="Workspace Navigation">
+          <button type="button" class="tia-focus-dd-row" data-tia-action="new-project" role="menuitem">New Project (AI Prompt)</button>
+          <button type="button" class="tia-focus-dd-row" data-tia-action="existing-project" role="menuitem">Existing Projects</button>
+          <div class="tia-focus-dd-sep" role="separator"></div>
+          <button type="button" class="tia-focus-dd-row" data-tia-action="catalog" role="menuitem">Device Catalog</button>
+          <button type="button" class="tia-focus-dd-row" data-tia-action="protocol" role="menuitem">Protocols</button>
+          <button type="button" class="tia-focus-dd-row" data-tia-action="design-library" role="menuitem">Design Library</button>
+          <button type="button" class="tia-focus-dd-row" data-tia-action="agent-settings" role="menuitem">Agent Settings</button>
+          <div class="tia-focus-dd-sep" role="separator"></div>
+          <button type="button" class="tia-focus-dd-row" id="tiaFocusRunBtn" data-tia-action="run-project" role="menuitem" disabled>Run / Go Standalone</button>
+          <button type="button" class="tia-focus-dd-row" id="tiaFocusDownloadBtn" data-tia-action="download-project" role="menuitem" disabled>Download Runnable (.ZIP)</button>
+          <button type="button" class="tia-focus-dd-row" id="tiaFocusHardenedBtn" data-tia-action="export-hardened-installer" data-admin-only="true" role="menuitem" style="display:none;" disabled>Export Hardened (.EXE)</button>
+          <button type="button" class="tia-focus-dd-row" id="tiaFocusUnlockBtn" data-tia-action="unlock-tag-limit" data-admin-only="true" role="menuitem" style="display:none;">Unlock Tag Limit</button>
+          <button type="button" class="tia-focus-dd-row" id="tiaFocusLicenseBtn" data-tia-action="install-license" data-admin-only="true" role="menuitem" style="display:none;">Install License</button>
+        </div>
+      </div>
+      <span class="tia-titlebar-brand">
+        <span id="tiaBrandIcon" data-tia-icon="brand" data-tia-icon-size="14" style="display:inline-flex;align-items:center;">
+          <svg class="tia-icon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" stroke="currentColor"/><rect x="3" y="3" width="2.2" height="10" fill="#2d5991" stroke="none"/><polyline points="6.8,12 6.8,4 9.6,8.8 12.4,4 12.4,12" stroke="currentColor"/><rect x="11.3" y="11" width="1.8" height="1.8" fill="#df8220" stroke="none"/></svg>
+        </span>
+        <span>MERGE AI SCADA SYSTEM BUILDER</span>
+      </span>
+      <span class="tia-titlebar-path" id="tiaProjectPath">- No Project Selected</span>
+      <span class="tia-focus-zone-crumb" id="tiaFocusZoneCrumb" style="display:none;"></span>
+      <span class="tia-online-pill" id="tiaOnlinePill" title="Live Industrial Device Read/Write I/O Enabled">
+        <span class="tia-online-dot"></span>
+        <span>ONLINE · LIVE I/O</span>
+      </span>
+    </div>
+    <div class="tia-titlebar-center tia-focus-only" id="tiaFocusCenterSlot">
+      <div class="tia-focus-mode-seg" id="tiaFocusModeSeg" role="group" aria-label="Design Studio Mode">
+        <button type="button" class="tia-focus-mode-btn active" data-focus-mode="edit">Edit Mode</button>
+        <button type="button" class="tia-focus-mode-btn" data-focus-mode="preview">Client Preview</button>
+      </div>
+    </div>
+    <div class="tia-titlebar-right">
+      <div class="tia-focus-actions tia-focus-only" id="tiaFocusActionsSlot">
+        <button type="button" class="tia-focus-save-btn" id="tiaFocusSaveBtn" title="Save Revision Checkpoint">Save</button>
+        <button type="button" class="tia-focus-icon-btn" id="tiaFocusFullscreenBtn" title="Toggle Fullscreen (F11)" aria-label="Toggle Fullscreen">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" aria-hidden="true"><polyline points="2,6 2,2 6,2"/><polyline points="10,2 14,2 14,6"/><polyline points="14,10 14,14 10,14"/><polyline points="6,14 2,14 2,10"/></svg>
+        </button>
+      </div>
+      <div id="lanSyncSlot" style="display:inline-flex;align-items:center;margin-right:6px;"></div>
+      <div id="builderAuthSlot" style="display:inline-flex;align-items:center;gap:6px;"></div>
+      <span id="tbClock" class="mono" style="margin-left:8px;color:#cbd4df;">00:00:00</span>
+    </div>
+  </header>
+
+  <!-- ==================== 2. TOP MENU BAR ==================== -->
+  <nav class="tia-menubar" aria-label="Main Menu Bar">
+    <div class="tia-menu-group" role="menubar">
+      <div class="tia-menu-item" id="tiaMenuProject" role="menuitem" aria-haspopup="true" aria-expanded="false" tabindex="0">
+        <span>Project</span>
+        <div class="tia-menu-dropdown" id="tiaMenuProjectDd" role="menu">
+          <button type="button" class="tia-menu-dd-row" data-tia-action="new-project" role="menuitem">
+            <span class="tia-menu-dd-row-left">
+              <span data-tia-icon="new-project" data-tia-icon-size="14"></span>
+              <span>New Project</span>
+            </span>
+            <span class="tia-menu-dd-shortcut">Ctrl+N</span>
+          </button>
+          <button type="button" class="tia-menu-dd-row" data-tia-action="existing-project" role="menuitem">
+            <span class="tia-menu-dd-row-left">
+              <span data-tia-icon="existing-project" data-tia-icon-size="14"></span>
+              <span>Existing Project</span>
+            </span>
+          </button>
+          <div class="tia-menu-dd-sep" role="separator"></div>
+          <button type="button" class="tia-menu-dd-row" id="tiaMenuRunBtn" data-tia-action="run-project" role="menuitem" disabled>
+            <span class="tia-menu-dd-row-left">
+              <span class="tia-icon-ok" data-tia-icon="run" data-tia-icon-size="14"></span>
+              <span>Run / Go Standalone (Localhost)</span>
+            </span>
+          </button>
+          <button type="button" class="tia-menu-dd-row" id="tiaMenuDownloadBtn" data-tia-action="download-project" role="menuitem" disabled>
+            <span class="tia-menu-dd-row-left">
+              <span data-tia-icon="download" data-tia-icon-size="14"></span>
+              <span>Download Runnable Project (.ZIP)</span>
+            </span>
+          </button>
+          <button type="button" class="tia-menu-dd-row" id="tiaMenuHardenedExportBtn" data-tia-action="export-hardened-installer" data-admin-only="true" role="menuitem" style="display:none;" disabled>
+            <span class="tia-menu-dd-row-left">
+              <span data-tia-icon="compile" data-tia-icon-size="14"></span>
+              <span>Export Hardened Installer (.EXE)</span>
+            </span>
+          </button>
+        </div>
+      </div>
+      <button type="button" class="tia-menu-item" data-tia-action="existing-project" data-tia-view="existing-projects" role="menuitem">Existing Project</button>
+      <button type="button" class="tia-menu-item" data-tia-action="catalog" data-tia-view="catalog" role="menuitem">Catalog</button>
+      <button type="button" class="tia-menu-item" data-tia-action="protocol" data-tia-view="comm-protocol" role="menuitem">Protocol</button>
+      <button type="button" class="tia-menu-item" data-tia-action="design-library" data-tia-module="component-library" role="menuitem">Design Library</button>
+      <button type="button" class="tia-menu-item" data-tia-action="design-studio" data-tia-module="design-studio" role="menuitem">Design Studio</button>
+      <button type="button" class="tia-menu-item" data-tia-action="agent-settings" role="menuitem">Agent Settings</button>
+      <button type="button" class="tia-menu-item" id="tiaMenuUnlockTagLimit" data-tia-action="unlock-tag-limit" data-admin-only="true" role="menuitem" style="display:none;">Unlock Tag Limit</button>
+      <button type="button" class="tia-menu-item" id="tiaMenuInstallLicense" data-tia-action="install-license" data-admin-only="true" role="menuitem" style="display:none;">Install License</button>
+    </div>
+    <span class="tia-brand-top">Totally Integrated Automation</span>
+  </nav>
+
+  <!-- ==================== 3. MAIN ENGINEERING TOOLBAR ==================== -->
+  <div class="tia-toolbar" role="toolbar" aria-label="Engineering Toolbar">
+    <div class="tia-toolbar-left">
+      <button type="button" class="tia-tb-btn" id="tiaTbNewProj" data-tia-action="new-project" data-tia-view="builder" title="Create New SCADA Project via AI Prompt">
+        <span data-tia-icon="new-project" data-tia-icon-size="14"></span>
+        <span>New Project</span>
+      </button>
+      <button type="button" class="tia-tb-btn" id="tiaTbExistingProj" data-tia-action="existing-project" data-tia-view="existing-projects" title="Open Existing Project from SQLite Database">
+        <span data-tia-icon="existing-project" data-tia-icon-size="14"></span>
+        <span>Existing Project</span>
+      </button>
+      <span class="tia-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="tia-tb-btn" id="tiaTbCatalog" data-tia-action="catalog" data-tia-view="catalog" title="Device Knowledge Catalog (SQLite)">
+        <span data-tia-icon="catalog" data-tia-icon-size="14"></span>
+        <span>Catalog</span>
+      </button>
+      <button type="button" class="tia-tb-btn" id="tiaTbProtocol" data-tia-action="protocol" data-tia-view="comm-protocol" title="Communication Protocols (SQLite)">
+        <span data-tia-icon="protocol" data-tia-icon-size="14"></span>
+        <span>Protocol</span>
+      </button>
+      <span class="tia-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="tia-tb-btn" id="tiaTbDesignLibrary" data-tia-action="design-library" data-tia-module="component-library" title="Design Library — Reusable 2D/3D Components &amp; Editable Plant Templates">
+        <span data-tia-icon="design-library" data-tia-icon-size="14"></span>
+        <span>Design Library</span>
+      </button>
+      <button type="button" class="tia-tb-btn" id="tiaTbDesignStudio" data-tia-action="design-studio" data-tia-module="design-studio" title="Design Studio — Project 2D / 3D / Split Plant Editor">
+        <span data-tia-icon="feature-design" data-tia-icon-size="14"></span>
+        <span>Design Studio</span>
+      </button>
+      <span class="tia-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="tia-tb-btn" id="tiaTbAgentSettings" data-tia-action="agent-settings" title="AI Agent / LLM Provider Settings">
+        <span data-tia-icon="agent-settings" data-tia-icon-size="14"></span>
+        <span>Agent Settings</span>
+      </button>
+      <button type="button" class="tia-tb-btn" id="tiaTbUnlockTagLimit" data-tia-action="unlock-tag-limit" data-admin-only="true" title="Unlock Tag Limit (+N Hybrid-PQC Quota Key synced to Neon DB · Admin Only)" style="display:none;">
+        <span data-tia-icon="feature-unlock" data-tia-icon-size="14"></span>
+        <span>Unlock Tag Limit</span>
+      </button>
+      <button type="button" class="tia-tb-btn" id="tiaTbInstallLicense" data-tia-action="install-license" data-admin-only="true" title="Installment License Key &amp; Redundant Seat Manager (Admin Only)" style="display:none;">
+        <span data-tia-icon="feature-rbac" data-tia-icon-size="14"></span>
+        <span>Install License</span>
+      </button>
+      <span class="tia-tb-sep" aria-hidden="true"></span>
+      <button type="button" class="tia-tb-btn" id="tiaTbRunProject" data-tia-action="run-project" title="Configure .env &amp; Run Standalone SCADA Project on Localhost" disabled>
+        <span class="tia-icon-ok" data-tia-icon="run" data-tia-icon-size="14"></span>
+        <span>Run / Go</span>
+        <span id="tiaTbRunStatusDot" aria-hidden="true" style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#9aa6b7;opacity:0.55;flex-shrink:0;"></span>
+      </button>
+      <button type="button" class="tia-tb-btn primary" id="tiaTbDownload" data-tia-action="download-project" title="Download Runnable SCADA Project (.ZIP)" disabled>
+        <span data-tia-icon="download" data-tia-icon-size="14"></span>
+        <span>Download</span>
+      </button>
+      <button type="button" class="tia-tb-btn" id="tiaTbHardenedExport" data-tia-action="export-hardened-installer" data-admin-only="true" title="Separate Hardened Windows Installer Export (.EXE · Remote PQC Signed · No Active License Bundled)" style="display:none;" disabled>
+        <span data-tia-icon="compile" data-tia-icon-size="14"></span>
+        <span>Hardened .EXE</span>
+      </button>
+      <span class="tia-tb-sep" aria-hidden="true"></span>
+      <input class="tia-tb-search" id="tiaProjectSearch" type="text" placeholder="&lt;Search in project&gt;" autocomplete="off" aria-label="Search in project" />
+    </div>
+    <div class="tia-toolbar-right">
+      <span class="tia-brand-portal">PORTAL</span>
+    </div>
+  </div>
+
+  <!-- ==================== 4. WORKSPACE BODY ==================== -->
+  <div class="tia-workspace">
+    <!-- Far-Left Vertical Rail -->
+    <nav class="tia-left-rail" aria-label="Workspace Vertical Rail">
+      <button type="button" class="tia-rail-tab active" id="tiaRailTree" title="Toggle Project Tree Sidebar">Project Tree</button>
+      <button type="button" class="tia-rail-tab" id="tiaRailDevices" title="Devices &amp; Networks">Devices &amp; net.</button>
+      <button type="button" class="tia-rail-tab" id="tiaRailFeatures" title="Project Features" style="display:none;">Features</button>
+      <button type="button" class="tia-rail-tab tia-rail-design-tool" id="tiaRailDesignTool" title="Design Studio Vertical Tool Panel" style="display:none;">Design Tool</button>
+      <button type="button" class="tia-rail-tab tia-rail-designer-ai" id="tiaRailDesignerAi" title="Designer AI — Non-Blocking Multi-Chat Agentic Workspace" style="display:none;">
+        <span class="tia-rail-ai-dot" id="tiaRailDesignerAiDot" aria-hidden="true"></span>
+        <span>Designer AI</span>
+      </button>
+    </nav>
+
+    <!-- Left Collapsible Sidebar -->
+    <aside class="tia-sidebar" id="tiaSidebar" aria-label="Project Tree Navigation">
+      <div class="tia-sidebar-view tia-sidebar-tree-view" id="tiaSidebarTreeView">
+        <div class="tia-pane-header">
+          <span class="tia-pane-header-left">
+            <span data-tia-icon="project" data-tia-icon-size="13"></span>
+            <span class="tia-pane-header-title">Project tree</span>
+          </span>
+          <span class="tia-pane-header-right">
+            <button type="button" class="tia-pane-action-btn" id="tiaTreeExpandAllBtn" title="Expand all branches">
+              <span data-tia-icon="expand" data-tia-icon-size="12"></span>
+            </button>
+            <button type="button" class="tia-pane-action-btn" id="tiaTreeCollapseAllBtn" title="Collapse all branches">
+              <span data-tia-icon="collapse" data-tia-icon-size="12"></span>
+            </button>
+            <button type="button" class="tia-pane-action-btn" id="tiaTreeRefreshBtn" title="Refresh devices &amp; features">
+              <span data-tia-icon="refresh" data-tia-icon-size="12"></span>
+            </button>
+            <button type="button" class="tia-pane-action-btn" id="tiaTreeHideBtn" title="Hide Project tree">
+              <span data-tia-icon="sidebar-toggle" data-tia-icon-size="12"></span>
+            </button>
+          </span>
+        </div>
+
+        <!-- Mini Filter / Count Bar -->
+        <div class="tia-subbar" style="min-height:22px;padding:2px 6px;">
+          <span style="font-size:10.5px;color:#364252;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="tiaTreeScopeLabel">Workspace</span>
+          <span class="tia-badge" id="tiaTreeCountBadge" style="height:16px;font-size:9.5px;">No project</span>
+        </div>
+
+        <!-- Scrollable Project Tree -->
+        <div class="tia-tree-scroll" id="tiaProjectTree" role="tree" aria-label="Project Navigation Tree"></div>
+
+        <!-- Bottom-Left Collapsible Details View -->
+        <div class="tia-details-pane" id="tiaDetailsPane">
+          <div class="tia-pane-header" id="tiaDetailsHeader" style="cursor:pointer;">
+            <span class="tia-pane-header-left">
+              <span class="tia-pane-header-title" id="tiaDetailsTitle">Details view</span>
+            </span>
+            <span class="tia-pane-header-right">
+              <span class="tia-badge" id="tiaDetailsCtx" style="height:16px;font-size:9.5px;">Workspace</span>
+              <button type="button" class="tia-pane-action-btn" id="tiaDetailsToggleBtn" title="Collapse / Expand Details view">
+                <span id="tiaDetailsChevron" data-tia-icon="chevron-down" data-tia-icon-size="12"></span>
+              </button>
+            </span>
+          </div>
+          <div class="tia-details-body" id="tiaDetailsBody"></div>
+        </div>
+      </div>
+
+      <!-- Design Tool Vertical Sidebar Slot (populated by Design Studio presentation module when active) -->
+      <div class="tia-sidebar-view tia-sidebar-design-tool-view" id="tiaSidebarDesignToolView" style="display:none;">
+        <div class="tia-pane-header tia-design-tool-head">
+          <span class="tia-pane-header-left">
+            <span data-tia-icon="feature-design" data-tia-icon-size="13"></span>
+            <span class="tia-pane-header-title">Design Tool</span>
+          </span>
+          <span class="tia-pane-header-right">
+            <button type="button" class="tia-pane-action-btn" id="tiaDesignToolHideBtn" title="Collapse Design Tool sidebar">
+              <span data-tia-icon="sidebar-toggle" data-tia-icon-size="12"></span>
+            </button>
+          </span>
+        </div>
+        <div class="tia-design-tool-host" id="tiaDesignToolHost"></div>
+      </div>
+    </aside>
+
+    <div
+      class="ws-splitter ws-splitter-v tia-sidebar-resizer"
+      id="tiaSidebarResizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize Project Tree sidebar"
+      tabindex="0"
+      title="Drag to resize Project Tree sidebar (double-click to reset)"
+    ></div>
+
+    <!-- Center Column: Active Editor + Collapsible Bottom Inspector -->
+    <div class="tia-center">
+      <div class="tia-editor-pane">
+        <div class="tia-pane-header active-editor" id="tiaEditorHeader">
+          <span class="tia-pane-header-left">
+            <span id="tiaEditorIcon" data-tia-icon="project" data-tia-icon-size="13"></span>
+            <span class="tia-pane-header-title" id="tiaEditorBreadcrumb">MERGE AI SCADA · Start Workspace</span>
+          </span>
+          <span class="tia-pane-header-right">
+            <button type="button" class="tia-pane-action-btn" id="tiaToggleInspBtn" title="Toggle Inspector Panel (Properties / Info / Diagnostics)">
+              <span data-tia-icon="properties" data-tia-icon-size="13"></span>
+            </button>
+          </span>
+        </div>
+
+        <main class="tia-editor-scroll" id="mainStage">
+          <section class="view-pane active" id="view-welcome"></section>
+          <section class="view-pane" id="view-builder"></section>
+          <section class="view-pane" id="view-existing-projects"></section>
+          <section class="view-pane" id="view-catalog"></section>
+          <section class="view-pane" id="view-comm-protocol"></section>
+          <section class="view-pane" id="view-collectors"></section>
+          <section class="view-pane" id="view-device-config"></section>
+          <section class="view-pane" id="view-sub-scada-assign"></section>
+          <section class="view-pane" id="view-mod-host"></section>
+          <section class="view-pane" id="view-p4-live-host"></section>
+          <section class="view-pane" id="view-designer-ai"></section>
+        </main>
+      </div>
+
+      <!-- Bottom Collapsible Inspector (Collapsed by default for max editor height) -->
+      <section class="tia-inspector-pane collapsed" id="tiaInspectorPane" aria-label="Engineering Inspector">
+        <div class="tia-insp-header" id="tiaInspHeader">
+          <span class="tia-pane-header-left">
+            <span data-tia-icon="properties" data-tia-icon-size="13"></span>
+            <span id="tiaInspTitle">Inspector · Workspace</span>
+          </span>
+          <span class="tia-pane-header-right">
+            <button type="button" class="tia-pane-action-btn" id="tiaInspCollapseBtn" title="Expand / Collapse Inspector">
+              <span id="tiaInspChevron" data-tia-icon="chevron-right" data-tia-icon-size="12"></span>
+            </button>
+          </span>
+        </div>
+        <div class="tia-insp-tabs" id="tiaInspTabs" role="tablist">
+          <button type="button" class="tia-insp-tab active" data-insp-tab="properties" role="tab" aria-selected="true">
+            <span data-tia-icon="properties" data-tia-icon-size="12"></span>
+            <span>Properties</span>
+          </button>
+          <button type="button" class="tia-insp-tab" data-insp-tab="info" role="tab" aria-selected="false">
+            <span data-tia-icon="info" data-tia-icon-size="12"></span>
+            <span>Info</span>
+          </button>
+          <button type="button" class="tia-insp-tab" data-insp-tab="diagnostics" role="tab" aria-selected="false">
+            <span data-tia-icon="diagnostics" data-tia-icon-size="12"></span>
+            <span>Diagnostics</span>
+          </button>
+        </div>
+        <div class="tia-insp-body" id="tiaInspBody"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ==================== 5. BOTTOM STATUS BAR ==================== -->
+  <footer class="tia-statusbar">
+    <div class="tia-status-left">
+      <div class="tia-win-tabs" id="tiaOpenTabs" role="tablist" aria-label="Open Editor Tabs"></div>
+    </div>
+    <div class="tia-status-right">
+      <span class="tia-status-seg">
+        <span id="tiaStatusIcon" class="tia-icon-ok" data-tia-icon="check" data-tia-icon-size="12"></span>
+        <span id="tiaStatusText">MERGE AI SCADA SYSTEM BUILDER ready · SQLite Connected</span>
+      </span>
+    </div>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module" src="/js/app.js"></script>
+<script type="module" src="/modules/lan-sync/bootstrap.js"></script>
+</body>
+</html>

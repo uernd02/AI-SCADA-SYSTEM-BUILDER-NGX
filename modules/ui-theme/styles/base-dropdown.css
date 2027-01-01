@@ -1,0 +1,447 @@
+/* ============================================================================
+   UI Theme Module — Base Industrial Theme Dropdown Stylesheet
+   Modular presentation CSS for .ui-theme-dd, .ui-theme-trigger, and .ui-theme-menu
+   Designed for crisp legibility across all 5 skins (Default Dark/Light,
+   Siemens TIA Portal, WinCC Unified Dark, Ignition Designer, AVEVA InTouch).
+   ============================================================================ */
+
+/* ==================== 1. DROPDOWN WRAPPER ==================== */
+.ui-theme-dd {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
+}
+
+/* ==================== 2. COMPACT TOPBAR TRIGGER ==================== */
+.ui-theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 27px;
+  padding: 0 7px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 2px;
+  color: var(--text-primary);
+  font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.ui-theme-trigger:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.ui-theme-trigger:focus-visible,
+.ui-theme-dd.open .ui-theme-trigger,
+.ui-theme-trigger[aria-expanded="true"] {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 1px var(--border-focus);
+}
+
+.ui-theme-trigger-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  letter-spacing: 0.01em;
+}
+
+.ui-theme-trigger-prefix {
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-right: 3px;
+}
+
+.ui-theme-trigger-name {
+  color: inherit;
+  font-weight: 700;
+}
+
+.ui-theme-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 11px;
+  height: 11px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: transform 0.14s ease, color 0.12s ease;
+}
+
+.ui-theme-dd.open .ui-theme-chevron,
+.ui-theme-trigger[aria-expanded="true"] .ui-theme-chevron {
+  transform: rotate(180deg);
+  color: var(--border-focus);
+}
+
+/* ==================== 3. SWATCH PREVIEWS ==================== */
+.ui-theme-swatches {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Compact 3-dot swatch preview inside trigger */
+.ui-theme-trigger-swatches {
+  gap: 2px;
+  padding: 2px 3px;
+  background: rgba(128, 128, 128, 0.12);
+  border: 1px solid rgba(128, 128, 128, 0.24);
+  border-radius: 2px;
+}
+
+.ui-theme-trigger-swatches .ui-theme-swatch {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
+}
+
+/* 3-color industrial mini-palette strip inside menu options */
+.ui-theme-opt-swatches {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 30px;
+  height: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 1px;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+}
+
+.ui-theme-opt-swatches .ui-theme-swatch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ==================== 4. FLOATING POPOVER MENU ==================== */
+/* Explicitly bound to --bg-elevated & --text-primary so menu remains high-contrast
+   even when mounted inside dark-header light skins (TIA Portal, AVEVA InTouch). */
+.ui-theme-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 1200;
+  min-width: 276px;
+  width: 312px;
+  max-width: calc(100vw - 16px);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.36),
+    0 2px 6px rgba(0, 0, 0, 0.20);
+  overflow: hidden;
+  text-align: left;
+}
+
+.ui-theme-menu[hidden] {
+  display: none !important;
+}
+
+.ui-theme-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.ui-theme-menu-title {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.ui-theme-menu-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--border-focus);
+  background: var(--flow-cyan-bg);
+  border: 1px solid var(--flow-cyan-border);
+}
+
+.ui-theme-menu-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  gap: 2px;
+  background: var(--bg-elevated);
+}
+
+/* ==================== 5. SELECTABLE THEME OPTIONS ==================== */
+.ui-theme-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--text-primary);
+  font-family: var(--font-sans, 'Segoe UI', system-ui, sans-serif);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.ui-theme-opt:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.ui-theme-opt:focus-visible,
+.ui-theme-opt.focused {
+  background: var(--bg-hover);
+  border-color: var(--border-focus);
+  box-shadow: inset 0 0 0 1px var(--border-focus);
+  color: var(--text-primary);
+}
+
+.ui-theme-opt.active {
+  background: var(--bg-active);
+  border-color: var(--border-focus);
+  box-shadow: inset 2px 0 0 var(--border-focus);
+  color: var(--text-primary);
+}
+
+.ui-theme-opt-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ui-theme-opt-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-theme-opt.active .ui-theme-opt-label {
+  font-weight: 700;
+}
+
+.ui-theme-opt-sub {
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.ui-theme-opt-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: var(--border-focus);
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.ui-theme-opt.active .ui-theme-opt-check {
+  opacity: 1;
+}
+
+/* ==================== 6. SKIN-SPECIFIC CHROME HARMONIZATION ==================== */
+/* Dark topbars in light skins (TIA Portal & AVEVA InTouch) need dark-chrome trigger
+   styling matching .topbar .tb-select, while keeping .ui-theme-menu strictly light & crisp. */
+
+/* UI 01 — Siemens TIA Portal (Dark Charcoal Topbar + Light Engineering Menu) */
+html[data-ui-skin="tia-portal"] .topbar .ui-theme-trigger {
+  background: #2E3845;
+  border-color: #475569;
+  color: #E6ECF2;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .ui-theme-trigger:hover {
+  background: #364252;
+  border-color: #64748B;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .ui-theme-trigger-prefix {
+  color: #94A3B8;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .ui-theme-chevron {
+  color: #CBD5E1;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .ui-theme-dd.open .ui-theme-trigger,
+html[data-ui-skin="tia-portal"] .topbar .ui-theme-trigger:focus-visible {
+  border-color: #00B3B3;
+  box-shadow: 0 0 0 1px rgba(0, 179, 179, 0.45);
+}
+
+html[data-ui-skin="tia-portal"] .ui-theme-menu {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  border-top: 2px solid #009999;
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.22),
+    0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+html[data-ui-skin="tia-portal"] .ui-theme-menu-head {
+  background: #CFD7E0;
+  border-bottom-color: #9BA8B7;
+}
+
+html[data-ui-skin="tia-portal"] .ui-theme-menu-badge {
+  color: #006B6E;
+  background: rgba(0, 153, 153, 0.14);
+  border-color: rgba(0, 153, 153, 0.48);
+}
+
+/* UI 02 — Siemens WinCC Unified Dark */
+html[data-ui-skin="wincc-unified"] .topbar .ui-theme-trigger {
+  background: #111418;
+  border-color: #2D3540;
+  color: #E6ECF2;
+}
+
+html[data-ui-skin="wincc-unified"] .topbar .ui-theme-trigger:hover {
+  background: #161B22;
+  border-color: #3E4857;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="wincc-unified"] .ui-theme-menu {
+  border-top: 2px solid #22C3E6;
+}
+
+/* UI 03 — Ignition Designer Dark */
+html[data-ui-skin="ignition-designer"] .topbar .ui-theme-trigger {
+  background: #2D333B;
+  border-color: #4F5969;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .topbar .ui-theme-trigger:hover {
+  background: #363E48;
+  border-color: #64748B;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .ui-theme-menu {
+  border-top: 2px solid #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .ui-theme-menu-badge {
+  color: #FDBA74;
+  background: rgba(249, 115, 22, 0.16);
+  border-color: rgba(249, 115, 22, 0.48);
+}
+
+/* UI 04 — AVEVA / Wonderware (Deep Navy Topbar + Crisp Daylight Menu) */
+html[data-ui-skin="aveva-intouch"] .topbar .ui-theme-trigger {
+  background: #2B4C7E;
+  border-color: rgba(147, 197, 253, 0.38);
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="aveva-intouch"] .topbar .ui-theme-trigger:hover {
+  background: #355D96;
+  border-color: rgba(147, 197, 253, 0.65);
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="aveva-intouch"] .topbar .ui-theme-trigger-prefix {
+  color: #BFDBFE;
+}
+
+html[data-ui-skin="aveva-intouch"] .topbar .ui-theme-chevron {
+  color: #DBEAFE;
+}
+
+html[data-ui-skin="aveva-intouch"] .topbar .ui-theme-dd.open .ui-theme-trigger,
+html[data-ui-skin="aveva-intouch"] .topbar .ui-theme-trigger:focus-visible {
+  border-color: #60A5FA;
+  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.50);
+}
+
+html[data-ui-skin="aveva-intouch"] .ui-theme-menu {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  border-top: 2px solid #1D4ED8;
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.22),
+    0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+html[data-ui-skin="aveva-intouch"] .ui-theme-menu-head {
+  background: #E2E8F0;
+  border-bottom-color: #94A3B8;
+}
+
+html[data-ui-skin="aveva-intouch"] .ui-theme-menu-title {
+  color: #1E3A5F;
+}
+
+/* Default Light shadow softening */
+html[data-theme="light"]:not([data-ui-skin="wincc-unified"]):not([data-ui-skin="ignition-designer"]) .ui-theme-menu {
+  box-shadow:
+    0 10px 24px rgba(15, 23, 42, 0.16),
+    0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+/* ==================== 7. RESPONSIVE COMPACT TOPBAR MODE ==================== */
+@media (max-width: 1380px) {
+  .ui-theme-trigger {
+    padding: 0 6px;
+    gap: 5px;
+    font-size: 10.5px;
+  }
+
+  .ui-theme-trigger-prefix {
+    display: none;
+  }
+
+  .ui-theme-trigger-swatches {
+    padding: 2px;
+  }
+}

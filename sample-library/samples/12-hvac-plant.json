@@ -1,0 +1,325 @@
+{
+  "slug": "12-hvac-plant",
+  "order": 12,
+  "title": "Central Chilled Water (CHW) & District Cooling HVAC Plant",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-hvac",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Generate a 2D+3D Central HVAC Chiller Plant SCADA with 3 centrifugal chillers, primary/secondary chilled-water pumps, cooling towers, AHU supply/return air loops, CO2 demand-controlled ventilation, and FDD fault alerts.",
+  "projectName": "Banani Central Chiller & AHU Plant BMS",
+  "clientName": "UE Energy & Control BMS Lab",
+  "location": "Banani, Dhaka",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "hvac-plant",
+  "companionSliceIds": [],
+  "dataClass": "SIMULATED",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 3,
+    "meters": 10,
+    "inverters": 0,
+    "equipment": 18,
+    "sensors": 32,
+    "targetTags": 520
+  },
+  "sites": [
+    {
+      "siteId": "site-12-hvac-plant",
+      "siteName": "Banani Central Chiller & AHU Plant BMS",
+      "sectorType": "ind-hvac",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "hvac-plant"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-12-hvac-plant",
+      "uid": "uid-ent-12-hvac-plant",
+      "siteId": "site-12-hvac-plant",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "UE Energy & Control BMS Lab",
+      "children": [
+        {
+          "id": "site-12-hvac-plant",
+          "uid": "uid-site-12-hvac-plant",
+          "siteId": "site-12-hvac-plant",
+          "parentId": "ent-12-hvac-plant",
+          "nodeType": "SITE",
+          "displayName": "Banani Central Chiller & AHU Plant BMS",
+          "location": "Banani, Dhaka",
+          "children": [
+            {
+              "id": "area-12-hvac-plant",
+              "uid": "uid-area-12-hvac-plant",
+              "siteId": "site-12-hvac-plant",
+              "parentId": "site-12-hvac-plant",
+              "nodeType": "AREA",
+              "displayName": "Chiller Plant & Roof Cooling Towers",
+              "children": [
+                {
+                  "id": "gw-12-hvac-plant-01",
+                  "uid": "uid-gw-12-hvac-plant-01",
+                  "siteId": "site-12-hvac-plant",
+                  "parentId": "area-12-hvac-plant",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "BACnet/IP / Modbus TCP"
+                },
+                {
+                  "id": "dev-12-hvac-plant-primary-01",
+                  "uid": "uid-site-12-hvac-plant-dev-12-hvac-plant-primary-01",
+                  "siteId": "site-12-hvac-plant",
+                  "parentId": "area-12-hvac-plant",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Delta Controls enteliWEB / York YK Chiller",
+                  "protocol": "BACnet/IP / Modbus TCP",
+                  "tagsCount": 104
+                },
+                {
+                  "id": "dev-12-hvac-plant-aux-02",
+                  "uid": "uid-site-12-hvac-plant-aux-02",
+                  "siteId": "site-12-hvac-plant",
+                  "parentId": "area-12-hvac-plant",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Delta Controls enteliWEB / York YK Chiller",
+                  "protocol": "BACnet/IP / Modbus TCP",
+                  "tagsCount": 78
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "BACnet/IP / Modbus TCP"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-hvac",
+      "deviceModel": "Delta Controls enteliWEB / York YK Chiller",
+      "registerMapCount": 4,
+      "reusedAcrossDevices": 10
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-12-hvac-plant-dev-12-hvac-plant-primary-01",
+        "deviceId": "dev-12-hvac-plant-primary-01",
+        "siteId": "site-12-hvac-plant",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 47808,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-12-hvac-plant-aux-02",
+        "deviceId": "dev-12-hvac-plant-aux-02",
+        "siteId": "site-12-hvac-plant",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 47808,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-12-hvac-plant-01",
+      "uid": "uid-tag-12-hvac-plant-01",
+      "siteId": "site-12-hvac-plant",
+      "deviceUid": "uid-site-12-hvac-plant-dev-12-hvac-plant-primary-01",
+      "tagName": "CHILLER_PLANT_KW",
+      "address": "AI:201",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": "real-data/slices/hvac-plant.json"
+    },
+    {
+      "tagId": "tag-12-hvac-plant-02",
+      "uid": "uid-tag-12-hvac-plant-02",
+      "siteId": "site-12-hvac-plant",
+      "deviceUid": "uid-site-12-hvac-plant-dev-12-hvac-plant-primary-01",
+      "tagName": "AHU01_SUPPLY_AIR_C",
+      "address": "AI:202",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-12-hvac-plant-03",
+      "uid": "uid-tag-12-hvac-plant-03",
+      "siteId": "site-12-hvac-plant",
+      "deviceUid": "uid-site-12-hvac-plant-dev-12-hvac-plant-primary-01",
+      "tagName": "AHU01_CHW_VALVE_PCT",
+      "address": "AO:201",
+      "dataType": "FLOAT32",
+      "rawUnit": "%",
+      "unit": "%",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-12-hvac-plant-04",
+      "uid": "uid-tag-12-hvac-plant-04",
+      "siteId": "site-12-hvac-plant",
+      "deviceUid": "uid-site-12-hvac-plant-dev-12-hvac-plant-primary-01",
+      "tagName": "ZONE_CO2_PPM",
+      "address": "AI:205",
+      "dataType": "FLOAT32",
+      "rawUnit": "ppm",
+      "unit": "ppm",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "hvac-central-chiller-plant",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-12-hvac-plant-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "CHILLER_PLANT_KW"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-12-hvac-plant-01",
+      "tagName": "CHILLER_PLANT_KW",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 300,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Chiller plant kW overload / surge warning"
+    },
+    {
+      "ruleId": "alm-12-hvac-plant-02",
+      "tagName": "ZONE_CO2_PPM",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 1000,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Indoor air quality CO2 > 1000 ppm"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 3600,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "CHILLER_PLANT_KW",
+          "AHU01_SUPPLY_AIR_C",
+          "AHU01_CHW_VALVE_PCT"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "hvac-plant",
+    "count": 168,
+    "validCount": 168,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 23219,
+    "min": 25,
+    "max": 250,
+    "avg": 138.208333,
+    "dailyTotal": 3317,
+    "dailyTotalsByDateUtc": {
+      "2026-11-20": 3317,
+      "2026-11-21": 3317,
+      "2026-11-22": 3317,
+      "2026-11-23": 3317,
+      "2026-11-24": 3317,
+      "2026-11-25": 3317,
+      "2026-11-26": 3317
+    },
+    "unit": "kW",
+    "dataClass": "SIMULATED",
+    "rawSha256": "4f36ed2c39b0ada760e95db2789ffdc2471d427495532ce26f2851ff5f32a69a",
+    "normalizedSha256": "9afc97318c8167923a86a9c6e8e1689959efe569f865d0f54e5a89ddea567a84",
+    "provenance": {
+      "exactFile": "simulated/sim_commercial_hvac_mall_hotel_ref.csv",
+      "reuseTerms": "NGX-3 SIMULATED reference fixture (DOE Public Domain / LBNL FDD).",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

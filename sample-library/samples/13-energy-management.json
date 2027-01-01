@@ -1,0 +1,315 @@
+{
+  "slug": "13-energy-management",
+  "order": 13,
+  "title": "Enterprise Grid & Multi-Feeder Energy Management System (EMS)",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-energy",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Create an Enterprise EMS SCADA tracking utility/grid aggregate demand (EIA-930 AGGREGATE DATA replay in MW), net generation, interchange balance, and sub-plant peak demand tariff optimization.",
+  "projectName": "National Industrial Park EMS & Grid Monitor",
+  "clientName": "Industrial Zone Energy Authority",
+  "location": "Narayanganj Economic Zone",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "energy-management",
+  "companionSliceIds": [
+    "power-distribution"
+  ],
+  "dataClass": "AGGREGATE DATA",
+  "sizing": {
+    "sites": 1,
+    "gateways": 3,
+    "plcOrRtu": 2,
+    "meters": 24,
+    "inverters": 0,
+    "equipment": 8,
+    "sensors": 12,
+    "targetTags": 480
+  },
+  "sites": [
+    {
+      "siteId": "site-13-energy-management",
+      "siteName": "National Industrial Park EMS & Grid Monitor",
+      "sectorType": "ind-energy",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "energy-management"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-13-energy-management",
+      "uid": "uid-ent-13-energy-management",
+      "siteId": "site-13-energy-management",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Industrial Zone Energy Authority",
+      "children": [
+        {
+          "id": "site-13-energy-management",
+          "uid": "uid-site-13-energy-management",
+          "siteId": "site-13-energy-management",
+          "parentId": "ent-13-energy-management",
+          "nodeType": "SITE",
+          "displayName": "National Industrial Park EMS & Grid Monitor",
+          "location": "Narayanganj Economic Zone",
+          "children": [
+            {
+              "id": "area-13-energy-management",
+              "uid": "uid-area-13-energy-management",
+              "siteId": "site-13-energy-management",
+              "parentId": "site-13-energy-management",
+              "nodeType": "AREA",
+              "displayName": "Grid Incomer & EMS Control Desk",
+              "children": [
+                {
+                  "id": "gw-13-energy-management-01",
+                  "uid": "uid-gw-13-energy-management-01",
+                  "siteId": "site-13-energy-management",
+                  "parentId": "area-13-energy-management",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "REST / DNP3 / Modbus TCP"
+                },
+                {
+                  "id": "dev-13-energy-management-primary-01",
+                  "uid": "uid-site-13-energy-management-dev-13-energy-management-primary-01",
+                  "siteId": "site-13-energy-management",
+                  "parentId": "area-13-energy-management",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "EIA-930 Grid Feed / Schneider ION9000",
+                  "protocol": "REST / DNP3 / Modbus TCP",
+                  "tagsCount": 96
+                },
+                {
+                  "id": "dev-13-energy-management-aux-02",
+                  "uid": "uid-site-13-energy-management-aux-02",
+                  "siteId": "site-13-energy-management",
+                  "parentId": "area-13-energy-management",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "EIA-930 Grid Feed / Schneider ION9000",
+                  "protocol": "REST / DNP3 / Modbus TCP",
+                  "tagsCount": 72
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "REST / DNP3 / Modbus TCP"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-energy",
+      "deviceModel": "EIA-930 Grid Feed / Schneider ION9000",
+      "registerMapCount": 3,
+      "reusedAcrossDevices": 24
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-13-energy-management-dev-13-energy-management-primary-01",
+        "deviceId": "dev-13-energy-management-primary-01",
+        "siteId": "site-13-energy-management",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-13-energy-management-aux-02",
+        "deviceId": "dev-13-energy-management-aux-02",
+        "siteId": "site-13-energy-management",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-13-energy-management-01",
+      "uid": "uid-tag-13-energy-management-01",
+      "siteId": "site-13-energy-management",
+      "deviceUid": "uid-site-13-energy-management-dev-13-energy-management-primary-01",
+      "tagName": "BA_AGGREGATE_DEMAND_MW",
+      "address": "REST://Demand(MW)",
+      "dataType": "FLOAT32",
+      "rawUnit": "MW",
+      "unit": "MW",
+      "scaleFactor": 1,
+      "dataClass": "AGGREGATE DATA",
+      "replayBinding": "real-data/slices/energy-management.json"
+    },
+    {
+      "tagId": "tag-13-energy-management-02",
+      "uid": "uid-tag-13-energy-management-02",
+      "siteId": "site-13-energy-management",
+      "deviceUid": "uid-site-13-energy-management-dev-13-energy-management-primary-01",
+      "tagName": "BA_NET_GENERATION_MW",
+      "address": "REST://NetGen(MW)",
+      "dataType": "FLOAT32",
+      "rawUnit": "MW",
+      "unit": "MW",
+      "scaleFactor": 1,
+      "dataClass": "AGGREGATE DATA",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-13-energy-management-03",
+      "uid": "uid-tag-13-energy-management-03",
+      "siteId": "site-13-energy-management",
+      "deviceUid": "uid-site-13-energy-management-dev-13-energy-management-primary-01",
+      "tagName": "BA_INTERCHANGE_MW",
+      "address": "REST://Interchange(MW)",
+      "dataType": "FLOAT32",
+      "rawUnit": "MW",
+      "unit": "MW",
+      "scaleFactor": 1,
+      "dataClass": "AGGREGATE DATA",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Single-Line Diagram (SLD) + Process KPI",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "ems-control-center-grid-wall",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-13-energy-management-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "BA_AGGREGATE_DEMAND_MW"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-13-energy-management-01",
+      "tagName": "BA_AGGREGATE_DEMAND_MW",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 3500,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Grid balancing demand exceeds peak forecast band"
+    },
+    {
+      "ruleId": "alm-13-energy-management-02",
+      "tagName": "BA_INTERCHANGE_MW",
+      "severity": "MEDIUM",
+      "condition": "LT",
+      "threshold": -500,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "High net import interchange deviation"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 3600,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "BA_AGGREGATE_DEMAND_MW",
+          "BA_NET_GENERATION_MW",
+          "BA_INTERCHANGE_MW"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "energy-management",
+    "count": 199,
+    "validCount": 199,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 547287,
+    "min": 1603,
+    "max": 4289,
+    "avg": 2750.18593,
+    "dailyTotal": 60809.666667,
+    "dailyTotalsByDateUtc": {
+      "2024-07-01": 45282,
+      "2024-07-02": 69846,
+      "2024-07-03": 76312,
+      "2024-07-04": 73016,
+      "2024-07-05": 67833,
+      "2024-07-06": 61567,
+      "2024-07-07": 63369,
+      "2024-07-08": 62179,
+      "2024-07-09": 27883
+    },
+    "unit": "MW",
+    "dataClass": "AGGREGATE DATA",
+    "rawSha256": "d05971142690fd9cce3eefcbdaed9a7b64672432c6197919f049d23e688ad50a",
+    "normalizedSha256": "2c61f85584a8adf07ab3ce1ada8f92d228433c358b026a39a974167d6d3f0db6",
+    "provenance": {
+      "exactFile": "raw/eia930_balance_slice.csv",
+      "reuseTerms": "US Government Public Domain — unrestricted reuse with AGGREGATE DATA scope label.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

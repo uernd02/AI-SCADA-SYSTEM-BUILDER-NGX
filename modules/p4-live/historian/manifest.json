@@ -1,0 +1,26 @@
+{
+  "id": "p4-live-historian",
+  "section": "historian",
+  "name": "P4 Live Trends & SQLite Historian",
+  "version": "1.0.0",
+  "layer": "presentation",
+  "description": "Independent layered P4 Live module for multi-axis project trends, SQLite WAL sample exploration, rollups, retention pruning, and historian configuration.",
+  "entry": "./ui.js",
+  "apiAdapter": "./api.js",
+  "contracts": [
+    "../contracts/hostBridge.js"
+  ],
+  "apiDependencies": [
+    "GET /api/modules/trends/tags",
+    "GET /api/modules/trends/series",
+    "GET /api/modules/trends/views",
+    "POST /api/modules/trends/views",
+    "DELETE /api/modules/trends/views/:viewId",
+    "GET /api/modules/historian/stats",
+    "GET /api/modules/historian/samples",
+    "PUT /api/modules/historian/config",
+    "POST /api/modules/historian/prune",
+    "GET /api/modules/historian/export.csv",
+    "GET /api/modules/historian/export.json"
+  ]
+}

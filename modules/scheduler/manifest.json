@@ -1,0 +1,9 @@
+{
+  "id": "scheduler",
+  "name": "Scheduler",
+  "shortLabel": "Scheduler",
+  "group": "Automation",
+  "order": 80,
+  "defaultEnabled": false,
+  "description": "Time-based real device write scheduler and execution report. Selecting this feature never auto-creates or enables schedules."
+}

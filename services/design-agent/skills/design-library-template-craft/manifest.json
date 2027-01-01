@@ -1,0 +1,26 @@
+{
+  "id": "design-library-template-craft",
+  "name": "MERGE Design Library V2 & Plant Template Craft",
+  "version": "2.0.0",
+  "description": "Enforces 1:1 MERGE Design Library V2 parity: 148x122 metallic front-elevation SVGs, real v6-* and ca-* component IDs, align2dTo3dPosition 3D sync, canonical ports/mediums, and rich 6-9 node industrial topologies.",
+  "triggers": [
+    "template",
+    "plant template",
+    "library",
+    "v6",
+    "symbol",
+    "workcell",
+    "station",
+    "digital twin",
+    "p&id",
+    "scada",
+    "vfd",
+    "robot"
+  ],
+  "required_tools": [
+    "component_search",
+    "component_get",
+    "template_search",
+    "template_get"
+  ]
+}

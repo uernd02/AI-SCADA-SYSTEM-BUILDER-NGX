@@ -1,0 +1,19 @@
+{
+  "id": "p4-live-device-config",
+  "section": "device-config",
+  "name": "P4 Live · Device Config",
+  "version": "1.0.0",
+  "entry": "./ui.js",
+  "apiAdapter": "./api.js",
+  "description": "Independent P4 live per-project device inventory, communication endpoints, custom columns, and project tag limit management.",
+  "apiDependencies": [
+    "GET /api/device-config",
+    "POST /api/device-config",
+    "GET /api/projects/:projectId/tag-limit",
+    "PUT /api/projects/:projectId/tag-limit",
+    "GET /api/v1/protocols",
+    "GET /api/protocols",
+    "GET /api/communication/drivers",
+    "GET /api/v1/catalog/overview"
+  ]
+}

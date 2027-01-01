@@ -1,0 +1,22 @@
+{
+  "id": "p4-live-alarms",
+  "section": "alarms",
+  "name": "P4 Live · ISA-18.2 Alarms",
+  "version": "1.0.0",
+  "entry": "./ui.js",
+  "apiAdapter": "./api.js",
+  "description": "Independent P4 live ISA-18.2 alarm monitoring, audited Ack/Shelve/Unshelve, alarm log CSV export, and real-time alarm rule authoring.",
+  "apiDependencies": [
+    "GET /api/modules/alarms/summary",
+    "GET /api/modules/alarms/tags",
+    "GET /api/modules/alarms/events",
+    "GET /api/modules/alarms/events/export.csv",
+    "POST /api/modules/alarms/events/:eventId/ack",
+    "POST /api/modules/alarms/events/:eventId/shelve",
+    "POST /api/modules/alarms/events/:eventId/unshelve",
+    "GET /api/modules/alarms/rules",
+    "POST /api/modules/alarms/rules",
+    "PUT /api/modules/alarms/rules/:ruleId",
+    "DELETE /api/modules/alarms/rules/:ruleId"
+  ]
+}

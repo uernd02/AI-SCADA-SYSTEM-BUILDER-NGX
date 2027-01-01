@@ -1,0 +1,9 @@
+{
+  "id": "event-log",
+  "name": "Event Log",
+  "shortLabel": "Event Log",
+  "group": "Governance",
+  "order": 60,
+  "defaultEnabled": true,
+  "description": "Immutable operational event log & event report capturing real device connections, tag writes, alarms, and config changes."
+}

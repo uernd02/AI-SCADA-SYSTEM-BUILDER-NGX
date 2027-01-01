@@ -1,0 +1,19 @@
+{
+  "id": "p4-live-admin-dashboard",
+  "section": "admin-dashboard",
+  "name": "P4 Live · Admin Dashboard",
+  "shortLabel": "Admin Dashboard",
+  "version": "1.0.0",
+  "group": "Administration",
+  "entry": "./ui.js",
+  "apiAdapter": "./api.js",
+  "description": "Independent dual-scope Admin Dashboard module for Project RBAC and Main System Builder administration: KPI overview, Login Logo & Branding (PNG/JPEG/WebP), Admin Password Management, and Quick Administration Shortcuts.",
+  "apiDependencies": [
+    "GET /api/modules/rbac-admin/admin/overview",
+    "PUT /api/modules/rbac-admin/admin/logo",
+    "POST /api/modules/rbac-admin/auth/password",
+    "GET /api/builder-auth/admin/overview",
+    "PUT /api/builder-auth/admin/logo",
+    "POST /api/builder-auth/password"
+  ]
+}

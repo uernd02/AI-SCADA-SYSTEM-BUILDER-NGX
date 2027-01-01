@@ -1,0 +1,10 @@
+{
+  "id": "license-manager",
+  "name": "Enterprise License & Tag Quota Manager",
+  "version": "1.0.0",
+  "category": "administration",
+  "adminOnly": true,
+  "description": "Admin-only Installment License Key manager, Top-Bar Unlock Tag Limit (+N Hybrid-PQC Quota Key synced to Neon DB), and Separate Hardened Windows Installer Export pipeline.",
+  "apiPrefix": "/api/license-manager",
+  "uiEntry": "/modules/license-manager/ui.js"
+}

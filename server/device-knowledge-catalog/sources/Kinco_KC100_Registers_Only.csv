@@ -1,0 +1,9 @@
+﻿register_name,address,address_format,addressing,function_code,data_type,register_count,divide_raw_by,unit,access,enabled,polling_ms,write_requires_confirmation,safe_test,notes
+Run Stop Command,7000,HEX,wire_zero_based,06,U16,1,1,code,write,true,1000,true,false,
+Frequency Reference,7010,HEX,wire_zero_based,06,U16,1,100,%,write,true,1000,true,false,When F01.11 maximum frequency=50 Hz: 10 Hz -> input 20%; 25 Hz -> input 50%; 50 Hz -> input 100%. App applies divisor 100 to produce raw.
+Main Frequency Feedback,6000,HEX,wire_zero_based,03,U16,1,1,raw,read,true,1000,true,false,Source leaves feedback scaling unconfirmed. Display raw initially; compare the keypad before changing divisor/unit.
+Running Frequency,6004,HEX,wire_zero_based,03,U16,1,1,raw,read,true,1000,true,false,Source leaves feedback scaling unconfirmed. Display raw initially; compare the keypad before changing divisor/unit.
+Output Voltage,6005,HEX,wire_zero_based,03,U16,1,1,raw,read,true,1000,true,false,Source leaves feedback scaling unconfirmed. Display raw initially; compare the keypad before changing divisor/unit.
+Output Current,6006,HEX,wire_zero_based,03,U16,1,1,raw,read,true,1000,true,false,Source leaves feedback scaling unconfirmed. Display raw initially; compare the keypad before changing divisor/unit.
+DC Bus Voltage,6007,HEX,wire_zero_based,03,U16,1,1,raw,read,true,1000,true,false,Source leaves feedback scaling unconfirmed. Display raw initially; compare the keypad before changing divisor/unit.
+Current Fault,6F00,HEX,wire_zero_based,03,U16,1,1,code,read,true,1000,true,false,

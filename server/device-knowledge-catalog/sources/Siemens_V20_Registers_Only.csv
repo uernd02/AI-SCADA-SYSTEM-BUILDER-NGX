@@ -1,0 +1,10 @@
+﻿register_name,address,address_format,addressing,function_code,data_type,register_count,divide_raw_by,unit,access,enabled,polling_ms,write_requires_confirmation,safe_test,notes
+Run Stop Command,0063,HEX,wire_zero_based,06,U16,1,1,code,write,true,1000,true,false,
+Frequency Setpoint,0064,HEX,wire_zero_based,06,S16,1,1,raw,write,true,1000,true,false,"Raw = Target Hz / P2000 * 16384. When P2000=50 Hz: 25 Hz -> raw 8192; 50 Hz -> raw 16384. This row accepts raw values, not Hz."
+Output Frequency,0017,HEX,wire_zero_based,03,S16,1,100,Hz,read,true,1000,true,false,
+Output Current,0019,HEX,wire_zero_based,03,U16,1,100,A,read,true,1000,true,false,
+Output Voltage,0020,HEX,wire_zero_based,03,U16,1,1,V,read,true,1000,true,false,
+DC Bus Voltage,001D,HEX,wire_zero_based,03,U16,1,1,V,read,true,1000,true,false,
+Actual Power,001B,HEX,wire_zero_based,03,U16,1,100,kW,read,true,1000,true,false,
+Drive Status,006D,HEX,wire_zero_based,03,U16,1,1,word,read,true,1000,true,false,
+Last Fault,0036,HEX,wire_zero_based,03,U16,1,1,code,read,true,1000,true,false,

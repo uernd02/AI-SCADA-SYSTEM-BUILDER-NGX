@@ -1,0 +1,9 @@
+{
+  "id": "alarms",
+  "name": "Alarms (ISA-18.2)",
+  "shortLabel": "Alarms",
+  "group": "Operations",
+  "order": 20,
+  "defaultEnabled": true,
+  "description": "ISA-18.2 alarm rule authoring, deadband & on-delay evaluation, active triggered alarm monitoring, and audited Ack/Shelve."
+}

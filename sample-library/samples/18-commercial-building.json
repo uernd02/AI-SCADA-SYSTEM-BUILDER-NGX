@@ -1,0 +1,308 @@
+{
+  "slug": "18-commercial-building",
+  "order": 18,
+  "title": "LEED Platinum Commercial Office Tower BMS & Smart Metering",
+  "sectorCategory": "Commercial",
+  "templateId": "com-building",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Create a 2D+3D Commercial Office Tower BMS SCADA bound to real BDG2 institutional hourly electricity replay, monitoring VAV boxes, lighting DALI zones, elevator energy, and net-zero rooftop PV offset.",
+  "projectName": "Motijheel Corporate Tower BMS",
+  "clientName": "Prime Commercial Holdings",
+  "location": "Motijheel C/A, Dhaka",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "commercial-building",
+  "companionSliceIds": [],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 2,
+    "meters": 28,
+    "inverters": 2,
+    "equipment": 14,
+    "sensors": 30,
+    "targetTags": 490
+  },
+  "sites": [
+    {
+      "siteId": "site-18-commercial-building",
+      "siteName": "Motijheel Corporate Tower BMS",
+      "sectorType": "com-building",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "commercial-building"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-18-commercial-building",
+      "uid": "uid-ent-18-commercial-building",
+      "siteId": "site-18-commercial-building",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Prime Commercial Holdings",
+      "children": [
+        {
+          "id": "site-18-commercial-building",
+          "uid": "uid-site-18-commercial-building",
+          "siteId": "site-18-commercial-building",
+          "parentId": "ent-18-commercial-building",
+          "nodeType": "SITE",
+          "displayName": "Motijheel Corporate Tower BMS",
+          "location": "Motijheel C/A, Dhaka",
+          "children": [
+            {
+              "id": "area-18-commercial-building",
+              "uid": "uid-area-18-commercial-building",
+              "siteId": "site-18-commercial-building",
+              "parentId": "site-18-commercial-building",
+              "nodeType": "AREA",
+              "displayName": "Floors 1-20 Riser & Chiller Roof",
+              "children": [
+                {
+                  "id": "gw-18-commercial-building-01",
+                  "uid": "uid-gw-18-commercial-building-01",
+                  "siteId": "site-18-commercial-building",
+                  "parentId": "area-18-commercial-building",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "BACnet/IP / Modbus TCP"
+                },
+                {
+                  "id": "dev-18-commercial-building-primary-01",
+                  "uid": "uid-site-18-commercial-building-dev-18-commercial-building-primary-01",
+                  "siteId": "site-18-commercial-building",
+                  "parentId": "area-18-commercial-building",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Schneider EcoStruxure / BDG2 Meter Profile",
+                  "protocol": "BACnet/IP / Modbus TCP",
+                  "tagsCount": 98
+                },
+                {
+                  "id": "dev-18-commercial-building-aux-02",
+                  "uid": "uid-site-18-commercial-building-aux-02",
+                  "siteId": "site-18-commercial-building",
+                  "parentId": "area-18-commercial-building",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Schneider EcoStruxure / BDG2 Meter Profile",
+                  "protocol": "BACnet/IP / Modbus TCP",
+                  "tagsCount": 74
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "BACnet/IP / Modbus TCP"
+    ],
+    "pollIntervalMs": 5000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-com-building",
+      "deviceModel": "Schneider EcoStruxure / BDG2 Meter Profile",
+      "registerMapCount": 3,
+      "reusedAcrossDevices": 30
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-18-commercial-building-dev-18-commercial-building-primary-01",
+        "deviceId": "dev-18-commercial-building-primary-01",
+        "siteId": "site-18-commercial-building",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 47808,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-18-commercial-building-aux-02",
+        "deviceId": "dev-18-commercial-building-aux-02",
+        "siteId": "site-18-commercial-building",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 47808,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-18-commercial-building-01",
+      "uid": "uid-tag-18-commercial-building-01",
+      "siteId": "site-18-commercial-building",
+      "deviceUid": "uid-site-18-commercial-building-dev-18-commercial-building-primary-01",
+      "tagName": "TOWER_ELECTRICITY_KWH",
+      "address": "41301",
+      "dataType": "FLOAT32",
+      "rawUnit": "kWh",
+      "unit": "kWh",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/commercial-building.json"
+    },
+    {
+      "tagId": "tag-18-commercial-building-02",
+      "uid": "uid-tag-18-commercial-building-02",
+      "siteId": "site-18-commercial-building",
+      "deviceUid": "uid-site-18-commercial-building-dev-18-commercial-building-primary-01",
+      "tagName": "VAV_FLOOR10_TEMP_C",
+      "address": "AI:601",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-18-commercial-building-03",
+      "uid": "uid-tag-18-commercial-building-03",
+      "siteId": "site-18-commercial-building",
+      "deviceUid": "uid-site-18-commercial-building-dev-18-commercial-building-primary-01",
+      "tagName": "DALI_LIGHTING_KW",
+      "address": "41305",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "commercial-office-tower-floors",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-18-commercial-building-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "TOWER_ELECTRICITY_KWH"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-18-commercial-building-01",
+      "tagName": "TOWER_ELECTRICITY_KWH",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 165,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Hourly tower energy consumption exceeding baseline"
+    },
+    {
+      "ruleId": "alm-18-commercial-building-02",
+      "tagName": "VAV_FLOOR10_TEMP_C",
+      "severity": "MEDIUM",
+      "condition": "GT",
+      "threshold": 25.5,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Office zone cooling comfort setpoint drift"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 3600,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "TOWER_ELECTRICITY_KWH",
+          "VAV_FLOOR10_TEMP_C",
+          "DALI_LIGHTING_KW"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "commercial-building",
+    "count": 96,
+    "validCount": 96,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 11580,
+    "min": 52.25,
+    "max": 168.25,
+    "avg": 120.625,
+    "dailyTotal": 2895,
+    "dailyTotalsByDateUtc": {
+      "2016-01-01": 2852.25,
+      "2016-01-02": 2761.75,
+      "2016-01-03": 2712.25,
+      "2016-01-04": 3253.75
+    },
+    "unit": "kWh",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "29443cd7d39918821f78f597e96effda7e81ed802ab2a2008782c7302ea6db49",
+    "normalizedSha256": "9c9704b6866b6a933fb17ee19633a40a20a48c36ec59a0f0198ba5bc12132c35",
+    "provenance": {
+      "exactFile": "raw/bdg2_electricity_slice.csv",
+      "reuseTerms": "MIT License — unrestricted commercial & test use with BDG2 MIT notice.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

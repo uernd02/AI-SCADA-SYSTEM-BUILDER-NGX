@@ -1,0 +1,21 @@
+{
+  "id": "p4-live-overview",
+  "section": "overview",
+  "name": "P4 Live · Real-Time Overview & Tag Directory",
+  "shortLabel": "Overview & Tags",
+  "version": "1.0.0",
+  "group": "Operations",
+  "entry": "./ui.js",
+  "apiAdapter": "./api.js",
+  "description": "Independent layered P4 live module combining Real-Time Overview KPIs, field device fleet health, RBAC-safe tag writes & pinning, and the searchable Tag Directory with engineering notes and CSV/JSON exports.",
+  "apiDependencies": [
+    "GET /api/modules/real-time-overview/snapshot",
+    "POST /api/modules/real-time-overview/write",
+    "POST /api/modules/real-time-overview/pin",
+    "GET /api/modules/real-time-overview/export.csv",
+    "GET /api/modules/tag-list/tags",
+    "PUT /api/modules/tag-list/notes",
+    "GET /api/modules/tag-list/export.csv",
+    "GET /api/modules/tag-list/export.json"
+  ]
+}

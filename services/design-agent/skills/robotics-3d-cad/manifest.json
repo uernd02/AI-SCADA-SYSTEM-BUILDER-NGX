@@ -1,0 +1,8 @@
+{
+  "id": "robotics-3d-cad",
+  "name": "Parametric 3D CAD & Articulated Robotics GLB Builder",
+  "version": "1.0.0",
+  "description": "Compiles parametric 3D industrial equipment and articulated robotic arms/AGVs/gantries into glTF 2.0 binary (.glb) models with JOINT_*, PART_*, and PORT_* nodes.",
+  "triggers": ["robot", "robotic", "6-dof", "cobot", "arm", "agv", "gantry", "conveyor", "3d", "glb", "cad", "joint", "kinematic"],
+  "required_tools": ["generate_glb_asset", "render_png_preview"]
+}

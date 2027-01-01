@@ -1,0 +1,8 @@
+{
+  "format": "ngx.protocol-package/v1",
+  "hostApi": 1,
+  "protocolId": "opc-ua-native",
+  "version": "1.0.0",
+  "displayName": "OPC UA (Read / Write)",
+  "adapter": "builtin/opc-ua-native@1"
+}

@@ -1,0 +1,10 @@
+/* ============================================================================
+   MERGE AI SCADA — UI Theme Module Styles Entry Point
+   Aggregates the base dropdown styles and all scoped [data-ui-skin="..."] skins.
+   ============================================================================ */
+
+@import url('./base-dropdown.css');
+@import url('./skin-tia-portal.css');
+@import url('./skin-wincc-unified.css');
+@import url('./skin-ignition-designer.css');
+@import url('./skin-aveva-intouch.css');

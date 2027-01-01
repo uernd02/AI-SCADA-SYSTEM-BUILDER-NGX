@@ -1,0 +1,8 @@
+{
+  "id": "vfd-faceplate-binding",
+  "name": "VFD & PLC Device Tag Binding + Faceplate Automation",
+  "version": "1.0.0",
+  "description": "Looks up real device registers from the Device Knowledge Catalog (Siemens V20, ABB ACS380, Delta VFD-L, etc.), binds tags safely, and builds interactive SCADA faceplates.",
+  "triggers": ["vfd", "siemens", "v20", "abb", "delta", "kinco", "faceplate", "run", "stop", "reset", "setpoint", "hz", "speed", "bind", "register"],
+  "required_tools": ["catalog_search_devices", "catalog_get_registers", "comm_get_project_tags", "faceplate_get_contracts"]
+}

@@ -1,0 +1,311 @@
+{
+  "slug": "16-airport-facilities",
+  "order": 16,
+  "title": "International Airport Terminal BMS, Baggage & Airfield Lighting SCADA",
+  "sectorCategory": "Commercial",
+  "templateId": "com-airport",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Build a 2D+3D Airport Facilities SCADA covering concourse AHUs, jet-bridge 400 Hz GPU power, baggage handling conveyor drives, airfield CCR lighting loops, and emergency DG backup.",
+  "projectName": "Hazrat Shahjalal Terminal 3 BMS/SCADA",
+  "clientName": "Civil Aviation Facilities Ops",
+  "location": "Kurmitola, Dhaka",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "airport-facilities",
+  "companionSliceIds": [],
+  "dataClass": "SIMULATED",
+  "sizing": {
+    "sites": 1,
+    "gateways": 4,
+    "plcOrRtu": 6,
+    "meters": 36,
+    "inverters": 0,
+    "equipment": 34,
+    "sensors": 52,
+    "targetTags": 940
+  },
+  "sites": [
+    {
+      "siteId": "site-16-airport-facilities",
+      "siteName": "Hazrat Shahjalal Terminal 3 BMS/SCADA",
+      "sectorType": "com-airport",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "airport-facilities"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-16-airport-facilities",
+      "uid": "uid-ent-16-airport-facilities",
+      "siteId": "site-16-airport-facilities",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Civil Aviation Facilities Ops",
+      "children": [
+        {
+          "id": "site-16-airport-facilities",
+          "uid": "uid-site-16-airport-facilities",
+          "siteId": "site-16-airport-facilities",
+          "parentId": "ent-16-airport-facilities",
+          "nodeType": "SITE",
+          "displayName": "Hazrat Shahjalal Terminal 3 BMS/SCADA",
+          "location": "Kurmitola, Dhaka",
+          "children": [
+            {
+              "id": "area-16-airport-facilities",
+              "uid": "uid-area-16-airport-facilities",
+              "siteId": "site-16-airport-facilities",
+              "parentId": "site-16-airport-facilities",
+              "nodeType": "AREA",
+              "displayName": "Terminal Concourse & Apron Utility Vault",
+              "children": [
+                {
+                  "id": "gw-16-airport-facilities-01",
+                  "uid": "uid-gw-16-airport-facilities-01",
+                  "siteId": "site-16-airport-facilities",
+                  "parentId": "area-16-airport-facilities",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "BACnet/IP / OPC UA / Modbus TCP"
+                },
+                {
+                  "id": "dev-16-airport-facilities-primary-01",
+                  "uid": "uid-site-16-airport-facilities-dev-16-airport-facilities-primary-01",
+                  "siteId": "site-16-airport-facilities",
+                  "parentId": "area-16-airport-facilities",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Siemens Desigo CC / Eaton Power Xpert",
+                  "protocol": "BACnet/IP / OPC UA / Modbus TCP",
+                  "tagsCount": 188
+                },
+                {
+                  "id": "dev-16-airport-facilities-aux-02",
+                  "uid": "uid-site-16-airport-facilities-aux-02",
+                  "siteId": "site-16-airport-facilities",
+                  "parentId": "area-16-airport-facilities",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Siemens Desigo CC / Eaton Power Xpert",
+                  "protocol": "BACnet/IP / OPC UA / Modbus TCP",
+                  "tagsCount": 141
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "BACnet/IP / OPC UA / Modbus TCP"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-com-airport",
+      "deviceModel": "Siemens Desigo CC / Eaton Power Xpert",
+      "registerMapCount": 3,
+      "reusedAcrossDevices": 36
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-16-airport-facilities-dev-16-airport-facilities-primary-01",
+        "deviceId": "dev-16-airport-facilities-primary-01",
+        "siteId": "site-16-airport-facilities",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 47808,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-16-airport-facilities-aux-02",
+        "deviceId": "dev-16-airport-facilities-aux-02",
+        "siteId": "site-16-airport-facilities",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 47808,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-16-airport-facilities-01",
+      "uid": "uid-tag-16-airport-facilities-01",
+      "siteId": "site-16-airport-facilities",
+      "deviceUid": "uid-site-16-airport-facilities-dev-16-airport-facilities-primary-01",
+      "tagName": "CONCOURSE_AHU_SAT_C",
+      "address": "AI:401",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": "real-data/slices/airport-facilities.json"
+    },
+    {
+      "tagId": "tag-16-airport-facilities-02",
+      "uid": "uid-tag-16-airport-facilities-02",
+      "siteId": "site-16-airport-facilities",
+      "deviceUid": "uid-site-16-airport-facilities-dev-16-airport-facilities-primary-01",
+      "tagName": "CONCOURSE_RAT_C",
+      "address": "AI:402",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-16-airport-facilities-03",
+      "uid": "uid-tag-16-airport-facilities-03",
+      "siteId": "site-16-airport-facilities",
+      "deviceUid": "uid-site-16-airport-facilities-dev-16-airport-facilities-primary-01",
+      "tagName": "GPU_400HZ_LOAD_KW",
+      "address": "41101",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "airport-terminal-concourse-apron",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-16-airport-facilities-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "CONCOURSE_AHU_SAT_C"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-16-airport-facilities-01",
+      "tagName": "CONCOURSE_AHU_SAT_C",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 22,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Departure concourse supply air cooling failure"
+    },
+    {
+      "ruleId": "alm-16-airport-facilities-02",
+      "tagName": "GPU_400HZ_LOAD_KW",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 180,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Gate 400 Hz ground power overload"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 3600,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "CONCOURSE_AHU_SAT_C",
+          "CONCOURSE_RAT_C",
+          "GPU_400HZ_LOAD_KW"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "airport-facilities",
+    "count": 168,
+    "validCount": 168,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 2524.4,
+    "min": 12.7,
+    "max": 17.5,
+    "avg": 15.02619,
+    "dailyTotal": 360.628571,
+    "dailyTotalsByDateUtc": {
+      "2026-11-20": 363.45,
+      "2026-11-21": 360.54,
+      "2026-11-22": 355.19,
+      "2026-11-23": 365.12,
+      "2026-11-24": 357.46,
+      "2026-11-25": 357.54,
+      "2026-11-26": 365.1
+    },
+    "unit": "°C",
+    "dataClass": "SIMULATED",
+    "rawSha256": "4f36ed2c39b0ada760e95db2789ffdc2471d427495532ce26f2851ff5f32a69a",
+    "normalizedSha256": "b97013958fcbbcc6ce712afc21f26a1c165adcbdd59ebf3754a79e802df3c08b",
+    "provenance": {
+      "exactFile": "simulated/sim_commercial_hvac_mall_hotel_ref.csv",
+      "reuseTerms": "NGX-3 SIMULATED reference fixture.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

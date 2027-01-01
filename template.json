@@ -1,0 +1,30 @@
+{
+  "id": "ngx-3",
+  "name": "NGX-3 SCADA Integration UI & QA",
+  "version": "3.0.0-seed",
+  "status": "isolated-seed",
+  "port": 4700,
+  "liveUrl": "http://127.0.0.1:4700/",
+  "path": "E:\\SCADA Platform\\NGX-3",
+  "createdAt": "2026-12-03T19:57:00Z",
+  "mode": "SIM ONLY · HW LOCKED",
+  "readOnly": true,
+  "paidApiEnabled": false,
+  "vendorAssets": {
+    "three": "0.180.0 (MIT, offline local vendor)"
+  },
+  "highlights": [
+    "3 Progressive-Disclosure Personas (Operator Easy / Engineer Studio / Architect Ops)",
+    "Dual ISA-101 Themes (Dark Graphite + Daylight Slate), full EN/বাংলা toggle, Control-Room Wall Kiosk Mode",
+    "Real Three.js 0.180.0 PBR 3D Factory Digital Twin + Side-by-Side Split 2D+3D + Automatic 2.5D Isometric Fallback",
+    "Persistent Dockable 5-Agent Read-Only HITL Agentic AI Swarm Copilot (Ctrl+J) with live RBAC-filtered ScadaTools v1 traces",
+    "Synchronized 120-Frame Time-Machine DVR Replay + 1-Click Chiller Trip Cascade across 2D + 3D + Telemetry + Alarms + Trends",
+    "Studio-Grade 12-Symbol 2D CAD Designer (pan/zoom/20px snap/guides/auto-routing/undo-redo + DOMParser SVG sanitizer)",
+    "Unified 4-Store Database Explorer + Safe Read-Only SQL Console + Expression Soft-KPI Studio + 30-Profile Part 1 Catalog",
+    "16-Protocol Hub + ISA-95 UNS Live Tree + Protocol Packet Sniffer + What-If Sandbox + Sandboxed OIP ST Training Sim",
+    "ISA-18.2 Rationalization + Interactive Causal RCA DAG (3D camera fly-to) + Operator SOP Checklists",
+    "Bangladesh BDT Peak/Off-Peak Tariff + 15-min MD Predictor + PF Penalty + Solar PV-01 + RMG Scope 2 ESG + PdM FFT/RUL + AI Shift Handover",
+    "Multi-Factory Asif->Rafat Approval Queue + Forlinx RK3568J/STM32H743 Rev 0 Edge Fleet + Sympa Dual-Gateway Failover",
+    "All 9 ngx-1 defects resolved"
+  ]
+}

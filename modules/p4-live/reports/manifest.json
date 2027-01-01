@@ -1,0 +1,31 @@
+{
+  "id": "p4-live-reports",
+  "section": "reports",
+  "name": "P4 Live · Reports, Scheduler & Event Log",
+  "version": "1.0.0",
+  "layer": "p4-live",
+  "entry": "ui.js",
+  "apiAdapter": "api.js",
+  "description": "Independent clean-layered P4 live module for SQLite operational/historian/alarm reports, report schedules, real device write scheduler & execution reports, and immutable event logbook.",
+  "apiDependencies": [
+    "GET /api/modules/reports/overview",
+    "GET /api/modules/reports/download",
+    "GET /api/modules/reports/runs",
+    "GET /api/modules/reports/schedules",
+    "POST /api/modules/reports/schedules",
+    "DELETE /api/modules/reports/schedules/:scheduleId",
+    "GET /api/modules/scheduler/writable-tags",
+    "GET /api/modules/scheduler/schedules",
+    "POST /api/modules/scheduler/schedules",
+    "PUT /api/modules/scheduler/schedules/:id",
+    "DELETE /api/modules/scheduler/schedules/:id",
+    "POST /api/modules/scheduler/schedules/:id/run-now",
+    "GET /api/modules/scheduler/runs",
+    "GET /api/modules/scheduler/runs/export.csv",
+    "GET /api/modules/scheduler/runs/export.html",
+    "GET /api/modules/event-log/summary",
+    "GET /api/modules/event-log/events",
+    "POST /api/modules/event-log/events",
+    "GET /api/modules/event-log/export"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "format": "ngx.protocol-package/v1",
+  "protocolId": "modbus-rtu",
+  "displayName": "Modbus RTU",
+  "version": "1.0.0",
+  "hostApi": 1,
+  "adapter": "builtin/modbus-rtu@1"
+}

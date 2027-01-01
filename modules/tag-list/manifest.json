@@ -1,0 +1,9 @@
+{
+  "id": "tag-list",
+  "name": "Tag List",
+  "shortLabel": "Tag List",
+  "group": "Engineering",
+  "order": 70,
+  "defaultEnabled": true,
+  "description": "High-scale searchable & paginated tag directory with live values, protocol addresses, engineering metadata, and CSV/JSON export."
+}

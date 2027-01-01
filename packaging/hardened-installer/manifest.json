@@ -1,0 +1,19 @@
+{
+  "id": "ngx-hardened-installer",
+  "name": "MERGE AI SCADA Hardened Runtime Bundle & Windows Installer Pipeline",
+  "version": "2.0.0",
+  "architecture": "clean-layered-pipeline",
+  "layers": ["domain", "adapters"],
+  "preservesExistingZipExport": true,
+  "nativeEnforcer": {
+    "napiAddon": "native/ngx-license-enforcer/dist/ngx-license-enforcer.win32-x64-msvc.node",
+    "cliBinary": "native/ngx-license-enforcer/dist/ngx-license-enforcer.exe",
+    "installerStub": "native/ngx-license-enforcer/dist/ngx-installer-stub.exe"
+  },
+  "pqcSuite": {
+    "signatures": ["ed25519", "ml-dsa-65", "slh-dsa-sha2-128s"],
+    "kem": ["x25519", "ml-kem-768", "hqc-192"],
+    "encryption": "aes-256-gcm",
+    "hash": "sha3-256"
+  }
+}

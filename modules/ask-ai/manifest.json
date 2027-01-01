@@ -1,0 +1,11 @@
+{
+  "id": "ask-ai",
+  "name": "Ask AI",
+  "shortLabel": "Ask AI",
+  "group": "Intelligence",
+  "order": 100,
+  "defaultEnabled": false,
+  "readOnly": true,
+  "moduleKey": "mod_ngx_ai",
+  "description": "Enterprise read-only industrial SCADA AI assistant with ISA-95 full-plant RAG, DB-side aggregation, OPC-UA quality semantics, and ISA-18.2 alarm analysis."
+}

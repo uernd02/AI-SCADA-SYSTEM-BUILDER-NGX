@@ -1,0 +1,85 @@
+# Dependencies (Node.js & Python)
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Runtime databases, vector stores, backups, local keys & OPC UA PKI
+# Ignore everything in /data/ by default (secrets, auth, LAN sync secret, OPC UA PKI, 3.69GB historian)
+/data/*
+/license-server/data/
+/services/design-agent/data/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Explicitly INCLUDE safe, secret-free project & design databases so GitHub ZIP downloads
+# immediately contain all Existing Projects, 2D/3D Designs, Display Profiles & Component Library.
+# (Device Catalog & Protocols auto-seed from server/device-knowledge-catalog/ & protocol-packages/.)
+!/data/ngx-projects.sqlite
+!/data/ngx-designs.sqlite
+!/data/ngx-display-profiles.sqlite
+!/data/ngx-components.sqlite
+!/data/component-assets/
+
+# Local environment files, secrets, vaults, private keys & license artifacts
+.env
+.env.*
+!.env.example
+!.env.*.example
+/.local-signing/
+/license-server/private-vault/
+private-vault/
+*.enc.json
+.ngx-installation-id
+*.pem
+*.key
+*.key.dpapi
+*.dpapi
+*.p12
+*.pfx
+*.ngxlic
+*.ngxreq
+*.ngxtagunlock
+*.ngxbundle
+
+# Build, native compile & test outputs
+# Note: /dist/ is root-anchored so native/ngx-license-enforcer/dist/ remains
+# available for Windows ZIP downloads without requiring a local Rust toolchain.
+/dist/
+build/
+coverage/
+test-results/
+playwright-report/
+server/communication/native/build/
+native/ngx-license-enforcer/target/
+*.tsbuildinfo
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

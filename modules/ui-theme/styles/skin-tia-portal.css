@@ -1,0 +1,904 @@
+/* ============================================================================
+   UI 01 — SIEMENS TIA PORTAL V19 ENGINEERING WORKBENCH SKIN
+   Scoped strictly to html[data-ui-skin="tia-portal"] (zero leakage when inactive)
+   ============================================================================ */
+
+/* ==================== 1. DESIGN TOKENS OVERRIDE ==================== */
+html[data-ui-skin="tia-portal"],
+html[data-ui-skin="tia-portal"][data-theme="dark"],
+html[data-ui-skin="tia-portal"][data-theme="light"],
+html[data-ui-skin="tia-portal"] [data-theme="dark"],
+html[data-ui-skin="tia-portal"] [data-theme="light"] {
+  /* Surfaces: Crisp TIA Engineering Steel & Canvas */
+  --bg-canvas:            #EEF2F6;
+  --bg-rail:              #2A333E;
+  --bg-panel:             #FFFFFF;
+  --bg-elevated:          #DCE3EB;
+  --bg-hover:             #D5DEE8;
+  --bg-active:            #CBE7E8;
+  --bg-input:             #FFFFFF;
+  --bg-scrim:             rgba(19, 26, 35, 0.56);
+  --bg-glass:             rgba(244, 247, 250, 0.92);
+
+  /* Crisp Steel Structural Borders */
+  --border-hairline:      #CBD4DF;
+  --border-subtle:        #9BA8B7;
+  --border-strong:        #768699;
+  --border-focus:         #009999;
+
+  /* High-Contrast Engineering Typography Ladder */
+  --text-primary:         #0F172A;
+  --text-secondary:       #334155;
+  --text-muted:           #55657A;
+  --text-disabled:        #8D9BAC;
+
+  /* Siemens Petrol Teal Brand & Flow Semantics */
+  --brand-crimson:        #009999;
+  --brand-crimson-bg:     rgba(0, 153, 153, 0.14);
+  --brand-crimson-border: rgba(0, 153, 153, 0.50);
+
+  --flow-cyan:            #007C80;
+  --flow-cyan-muted:      #005F63;
+  --flow-cyan-bg:         rgba(0, 153, 153, 0.14);
+  --flow-cyan-border:     #009999;
+
+  /* ISA-101 Alarm & Operational Status Semantics */
+  --status-ok:            #0E7A4B;
+  --status-ok-bg:         rgba(14, 122, 75, 0.12);
+  --status-ok-border:     rgba(14, 122, 75, 0.45);
+
+  --status-warn:          #B45309;
+  --status-warn-bg:       rgba(217, 119, 6, 0.14);
+  --status-warn-border:   rgba(217, 119, 6, 0.50);
+
+  --alarm-crit:           #C81E1E;
+  --alarm-crit-bg:        rgba(200, 30, 30, 0.12);
+  --alarm-crit-border:    rgba(200, 30, 30, 0.52);
+  --alarm-ack:            #991B1B;
+
+  --vision-violet:        #4338CA;
+  --vision-violet-bg:     rgba(67, 56, 202, 0.10);
+  --vision-violet-border: rgba(67, 56, 202, 0.38);
+
+  /* Equipment, 2D SLD & Snap-Grid Canvas */
+  --equip-stroke:         #334155;
+  --equip-fill:           #FFFFFF;
+  --equip-deenergized:    #94A3B8;
+  --equip-standby:        #64748B;
+  --sld-grid:             rgba(30, 58, 95, 0.08);
+  --sld-bg:               #EEF2F6;
+
+  /* Monaco Diff & Syntax Highlighting on Light Engineering Paper */
+  --diff-add-bg:          rgba(14, 122, 75, 0.11);
+  --diff-add-bar:         #0E7A4B;
+  --diff-del-bg:          rgba(200, 30, 30, 0.11);
+  --diff-del-bar:         #C81E1E;
+  --diff-mod-bg:          rgba(180, 83, 9, 0.11);
+  --diff-mod-bar:         #B45309;
+  --syn-key:              #006B6E;
+  --syn-str:              #0E7A4B;
+  --syn-num:              #B45309;
+  --syn-bool:             #4338CA;
+
+  /* Sharp Industrial Corner Radii (TIA Portal Precision) */
+  --radius-xs:            1px;
+  --radius-sm:            2px;
+}
+
+/* ==================== 2. SHELL BASE & SCROLLBARS ==================== */
+html[data-ui-skin="tia-portal"],
+html[data-ui-skin="tia-portal"] body {
+  background: #EEF2F6;
+  color: #0F172A;
+}
+
+html[data-ui-skin="tia-portal"] .app-shell {
+  background: #9BA8B7;
+}
+
+html[data-ui-skin="tia-portal"] code {
+  background: #E8EDF2;
+  border-color: #B8C4D2;
+  color: #006B6E;
+  border-radius: 1px;
+}
+
+html[data-ui-skin="tia-portal"] ::-webkit-scrollbar-track {
+  background: #DCE3EB;
+}
+html[data-ui-skin="tia-portal"] ::-webkit-scrollbar-thumb {
+  background: #8A99AA;
+  border-radius: 0;
+}
+html[data-ui-skin="tia-portal"] ::-webkit-scrollbar-thumb:hover {
+  background: #009999;
+}
+
+/* ==================== 3. TOPBAR (SIEMENS CHARCOAL-NAVY CHROME) ==================== */
+html[data-ui-skin="tia-portal"] .topbar {
+  background: linear-gradient(180deg, #28313D 0%, #232B35 100%);
+  color: #E6ECF2;
+  border-bottom: 1px solid #151B22;
+  box-shadow: inset 0 -1px 0 rgba(0, 153, 153, 0.30);
+}
+
+html[data-ui-skin="tia-portal"] .topbar .brand-sig {
+  border-right-color: #3D4958;
+}
+html[data-ui-skin="tia-portal"] .topbar .brand-bar {
+  width: 4px;
+  background: #009999;
+}
+html[data-ui-skin="tia-portal"] .topbar .brand-name {
+  color: #E6ECF2;
+  letter-spacing: 0.04em;
+}
+html[data-ui-skin="tia-portal"] .topbar .brand-ver {
+  background: #009999;
+  border: 1px solid #00B3B3;
+  color: #FFFFFF;
+  border-radius: 1px;
+}
+
+/* Dark Topbar Controls: Selects, Persona Switcher, Search & Buttons */
+html[data-ui-skin="tia-portal"] .topbar .tb-select {
+  background-color: #2E3845;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23CBD5E1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5,4.5 6,8 9.5,4.5'/%3E%3C/svg%3E");
+  border: 1px solid #475569;
+  border-radius: 1px;
+  color: #E6ECF2;
+}
+html[data-ui-skin="tia-portal"] .topbar .tb-select:hover {
+  background-color: #364252;
+  border-color: #64748B;
+}
+html[data-ui-skin="tia-portal"] .topbar .tb-select:focus {
+  border-color: #00B3B3;
+}
+html[data-ui-skin="tia-portal"] .topbar .tb-select option {
+  background-color: #232B35;
+  color: #E6ECF2;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .persona-group {
+  background: #2E3845;
+  border: 1px solid #475569;
+  border-radius: 1px;
+}
+html[data-ui-skin="tia-portal"] .topbar .persona-btn {
+  color: #CBD5E1;
+  border-right-color: #3D4958;
+}
+html[data-ui-skin="tia-portal"] .topbar .persona-btn:hover {
+  background: #384454;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .topbar .persona-btn.active {
+  background: #009999;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+html[data-ui-skin="tia-portal"] .topbar .persona-btn.active:hover {
+  background: #007C80;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .cmd-trigger {
+  background: #2E3845;
+  border: 1px solid #475569;
+  border-radius: 1px;
+  color: #CBD5E1;
+}
+html[data-ui-skin="tia-portal"] .topbar .cmd-trigger:hover {
+  background: #364252;
+  border-color: #009999;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .topbar .cmd-trigger::before {
+  color: #CBD5E1;
+}
+html[data-ui-skin="tia-portal"] .topbar kbd {
+  background: #1B222B;
+  border-color: #475569;
+  color: #E6ECF2;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .icon-btn {
+  color: #CBD5E1;
+  border-radius: 1px;
+}
+html[data-ui-skin="tia-portal"] .topbar .icon-btn:hover {
+  background: #364252;
+  border-color: #475569;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .topbar .icon-btn.active {
+  background: #009999;
+  border-color: #00B3B3;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .btn {
+  background: #2E3845;
+  border-color: #475569;
+  color: #E6ECF2;
+  box-shadow: none;
+}
+html[data-ui-skin="tia-portal"] .topbar .btn:hover:not(:disabled) {
+  background: #384454;
+  border-color: #64748B;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .topbar .btn.primary {
+  background: #009999;
+  border-color: #00B3B3;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .topbar .btn.primary:hover:not(:disabled) {
+  background: #007C80;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .topbar .btn.ok {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.50);
+  color: #34D399;
+}
+html[data-ui-skin="tia-portal"] .topbar .btn.warn {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.52);
+  color: #FBBF24;
+}
+html[data-ui-skin="tia-portal"] .topbar .btn.crit {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.58);
+  color: #F87171;
+}
+
+html[data-ui-skin="tia-portal"] .topbar .chip {
+  background: #2E3845;
+  border-color: #475569;
+  color: #E6ECF2;
+  border-radius: 1px;
+}
+html[data-ui-skin="tia-portal"] .topbar .chip.ok {
+  color: #34D399;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+html[data-ui-skin="tia-portal"] .topbar .chip.warn {
+  color: #FBBF24;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.48);
+}
+html[data-ui-skin="tia-portal"] .topbar .chip.crit {
+  color: #F87171;
+  background: rgba(239, 68, 68, 0.20);
+  border-color: rgba(248, 113, 113, 0.58);
+}
+html[data-ui-skin="tia-portal"] .topbar .chip.cyan {
+  color: #4DD4D4;
+  background: rgba(0, 153, 153, 0.22);
+  border-color: rgba(0, 179, 179, 0.55);
+}
+html[data-ui-skin="tia-portal"] .topbar .chip.vision {
+  color: #A5B4FC;
+  background: rgba(129, 140, 248, 0.18);
+  border-color: rgba(165, 180, 252, 0.45);
+}
+html[data-ui-skin="tia-portal"] .topbar .chip.ack-steady {
+  color: #FCA5A5;
+  background: rgba(185, 28, 28, 0.24);
+  border-color: rgba(248, 113, 113, 0.48);
+}
+
+html[data-ui-skin="tia-portal"] .topbar .tb-clock {
+  color: #CBD5E1;
+  border-left-color: #3D4958;
+}
+html[data-ui-skin="tia-portal"] .topbar code {
+  background: #1B222B;
+  border-color: #475569;
+  color: #4DD4D4;
+}
+
+/* ==================== 4. LEFT SLIM ICON RAIL (DARK SLATE) ==================== */
+html[data-ui-skin="tia-portal"] .rail {
+  background: #2A333E;
+  border-right: 1px solid #1C232B;
+}
+html[data-ui-skin="tia-portal"] .rail-sep {
+  background: #404D5E;
+}
+html[data-ui-skin="tia-portal"] .rail-btn {
+  color: #94A3B8;
+  border-left: 2px solid transparent;
+  border-radius: 1px;
+}
+html[data-ui-skin="tia-portal"] .rail-btn:hover {
+  background: #364252;
+  color: #E6ECF2;
+}
+html[data-ui-skin="tia-portal"] .rail-btn.active {
+  background: #009999;
+  border-left-color: #00C2C2;
+  color: #FFFFFF;
+  border-radius: 1px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+html[data-ui-skin="tia-portal"] .rail-badge {
+  background: #DC2626;
+  color: #FFFFFF;
+  border-radius: 1px;
+}
+
+/* ==================== 5. SIDEBAR PROJECT TREE (TIA STEEL-GREY) ==================== */
+html[data-ui-skin="tia-portal"] .sidebar {
+  background: #E8EDF2;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .sidebar .pane-head {
+  background: linear-gradient(180deg, #D7DFE8 0%, #CFD7E0 100%);
+  border-bottom: 1px solid #9BA8B7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+html[data-ui-skin="tia-portal"] .sidebar .pane-title,
+html[data-ui-skin="tia-portal"] .pane-head .pane-title {
+  color: #0F172A;
+  font-weight: 700;
+}
+html[data-ui-skin="tia-portal"] .sb-group {
+  color: #475569;
+  border-bottom: 1px solid #CFD7E0;
+  margin-bottom: 3px;
+  padding: 9px 6px 3px;
+}
+html[data-ui-skin="tia-portal"] .sb-group:first-child {
+  padding-top: 2px;
+}
+html[data-ui-skin="tia-portal"] .sb-item {
+  color: #1E293B;
+  border-radius: 1px;
+}
+html[data-ui-skin="tia-portal"] .sb-item:hover {
+  background: #D8E1EB;
+  border-color: #B4C1D0;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .sb-item.active {
+  background: #CBE7E8;
+  border: 1px solid #009999;
+  color: #006B6E;
+  font-weight: 700;
+  box-shadow: inset 2px 0 0 #009999;
+}
+html[data-ui-skin="tia-portal"] .sb-footer {
+  background: #DCE3EB;
+  border-top: 1px solid #9BA8B7;
+  color: #334155;
+}
+
+/* ==================== 6. MAIN ENGINEERING WORKSPACE & BARS ==================== */
+html[data-ui-skin="tia-portal"] .main-wrap {
+  background-color: #EEF2F6;
+  background-image:
+    linear-gradient(to right, rgba(30, 58, 95, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 58, 95, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .main {
+  background: transparent;
+}
+
+html[data-ui-skin="tia-portal"] .project-ctx-bar {
+  background: #FFFFFF;
+  border-bottom: 1px solid #9BA8B7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .pcb-part-pill {
+  background: #EEF2F6;
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+  color: #334155;
+}
+html[data-ui-skin="tia-portal"] .pcb-part-pill:hover {
+  background: #DCE3EB;
+  border-color: #009999;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .pcb-part-pill.active {
+  background: #009999;
+  border-color: #007C80;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="tia-portal"] .watchlist-strip {
+  background: #DCE3EB;
+  border-bottom: 1px solid #9BA8B7;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .wl-pill {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .wl-pill:hover {
+  border-color: #009999;
+}
+html[data-ui-skin="tia-portal"] .wl-pill.selected {
+  background: #CBE7E8;
+  border-color: #009999;
+  color: #006B6E;
+}
+
+html[data-ui-skin="tia-portal"] .dvr-bar {
+  background: #DCE3EB;
+  border-top: 1px solid #9BA8B7;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .dvr-bar.replay-active {
+  background: #FEF3C7;
+  border-top-color: #D97706;
+}
+
+html[data-ui-skin="tia-portal"] .view-header {
+  border-bottom-color: #B4C1D0;
+}
+html[data-ui-skin="tia-portal"] .view-title {
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .view-sub {
+  color: #475569;
+}
+
+/* ==================== 7. STEEL-FRAMED PANELS, KPI CARDS & TABLES ==================== */
+html[data-ui-skin="tia-portal"] .panel {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+html[data-ui-skin="tia-portal"] .panel-head {
+  background: linear-gradient(180deg, #E5EBF1 0%, #DCE3EB 100%);
+  border-bottom: 1px solid #9BA8B7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+html[data-ui-skin="tia-portal"] .panel-head .pane-title {
+  color: #0F172A;
+  font-weight: 700;
+}
+html[data-ui-skin="tia-portal"] .panel-body {
+  color: #0F172A;
+}
+
+html[data-ui-skin="tia-portal"] .kpi-card {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-top: 2px solid #009999;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+html[data-ui-skin="tia-portal"] .kpi-card.warn {
+  border-color: var(--status-warn-border);
+  border-top-color: var(--status-warn);
+  background: #FFFBEB;
+}
+html[data-ui-skin="tia-portal"] .kpi-card.crit {
+  border-color: var(--alarm-crit-border);
+  border-top-color: var(--alarm-crit);
+  background: #FEF2F2;
+}
+html[data-ui-skin="tia-portal"] .kpi-label {
+  color: #475569;
+}
+html[data-ui-skin="tia-portal"] .kpi-value {
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .kpi-meta {
+  color: #334155;
+}
+
+html[data-ui-skin="tia-portal"] .quickstart-strip {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-left: 3px solid #009999;
+  color: #0F172A;
+}
+
+html[data-ui-skin="tia-portal"] .data-table {
+  background: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .data-table th {
+  background: #DCE3EB;
+  color: #1E293B;
+  border-bottom: 1px solid #9BA8B7;
+  border-right: 1px solid #CBD4DF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+html[data-ui-skin="tia-portal"] .data-table th:last-child {
+  border-right: none;
+}
+html[data-ui-skin="tia-portal"] .data-table td {
+  color: #0F172A;
+  border-bottom: 1px solid #DCE3EB;
+}
+html[data-ui-skin="tia-portal"] .data-table tbody tr:nth-child(even) {
+  background: #F8FAFC;
+}
+html[data-ui-skin="tia-portal"] .data-table tbody tr:hover {
+  background: #E2EEF0;
+}
+html[data-ui-skin="tia-portal"] .data-table tbody tr.selected {
+  background: #CBE7E8;
+  color: #00585B;
+}
+
+html[data-ui-skin="tia-portal"] .kv-table {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+}
+html[data-ui-skin="tia-portal"] .kv-item {
+  border-bottom-color: #DCE3EB;
+}
+html[data-ui-skin="tia-portal"] .kv-item .k {
+  color: #475569;
+  font-weight: 600;
+}
+html[data-ui-skin="tia-portal"] .kv-item .v {
+  color: #0F172A;
+  font-weight: 600;
+}
+
+/* ==================== 8. WORKSPACE CONTROLS, BUTTONS & CHIPS ==================== */
+html[data-ui-skin="tia-portal"] .tb-select {
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23334155' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5,4.5 6,8 9.5,4.5'/%3E%3C/svg%3E");
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .tb-select:focus {
+  border-color: #009999;
+}
+
+html[data-ui-skin="tia-portal"] .persona-group {
+  background: #DCE3EB;
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+}
+html[data-ui-skin="tia-portal"] .persona-btn {
+  color: #334155;
+  border-right-color: #B4C1D0;
+}
+html[data-ui-skin="tia-portal"] .persona-btn:hover {
+  background: #CFD7E0;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .persona-btn.active {
+  background: #009999;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+html[data-ui-skin="tia-portal"] .cmd-trigger {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+  color: #475569;
+}
+
+html[data-ui-skin="tia-portal"] .chip {
+  background: #EEF2F6;
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+  color: #334155;
+}
+html[data-ui-skin="tia-portal"] .chip.ok {
+  color: var(--status-ok);
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+}
+html[data-ui-skin="tia-portal"] .chip.warn {
+  color: var(--status-warn);
+  background: var(--status-warn-bg);
+  border-color: var(--status-warn-border);
+}
+html[data-ui-skin="tia-portal"] .chip.crit {
+  color: var(--alarm-crit);
+  background: var(--alarm-crit-bg);
+  border-color: var(--alarm-crit-border);
+}
+html[data-ui-skin="tia-portal"] .chip.cyan {
+  color: #006B6E;
+  background: rgba(0, 153, 153, 0.14);
+  border-color: #009999;
+}
+html[data-ui-skin="tia-portal"] .chip.vision {
+  color: var(--vision-violet);
+  background: var(--vision-violet-bg);
+  border-color: var(--vision-violet-border);
+}
+
+html[data-ui-skin="tia-portal"] .btn {
+  background: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%);
+  border: 1px solid #8A99AA;
+  border-radius: 2px;
+  color: #0F172A;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+html[data-ui-skin="tia-portal"] .btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #FFFFFF 0%, #D6E0EB 100%);
+  border-color: #5C6F84;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .btn.primary {
+  background: linear-gradient(180deg, #00A6A6 0%, #008B8B 100%);
+  border: 1px solid #006E72;
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+html[data-ui-skin="tia-portal"] .btn.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #009999 0%, #00767A 100%);
+  border-color: #00595C;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .btn.ok {
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+  color: var(--status-ok);
+  box-shadow: none;
+}
+html[data-ui-skin="tia-portal"] .btn.warn {
+  background: var(--status-warn-bg);
+  border-color: var(--status-warn-border);
+  color: var(--status-warn);
+  box-shadow: none;
+}
+html[data-ui-skin="tia-portal"] .btn.crit {
+  background: var(--alarm-crit-bg);
+  border-color: var(--alarm-crit-border);
+  color: var(--alarm-crit);
+  box-shadow: none;
+}
+
+html[data-ui-skin="tia-portal"] .icon-btn {
+  color: #334155;
+  border-radius: 2px;
+}
+html[data-ui-skin="tia-portal"] .icon-btn:hover {
+  background: #D5DEE8;
+  border-color: #9BA8B7;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .icon-btn.active {
+  background: #009999;
+  border-color: #007C80;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="tia-portal"] .seg-group {
+  background: #DCE3EB;
+  border: 1px solid #9BA8B7;
+  border-radius: 2px;
+}
+html[data-ui-skin="tia-portal"] .seg-btn {
+  color: #334155;
+  border-right-color: #B4C1D0;
+}
+html[data-ui-skin="tia-portal"] .seg-btn:hover {
+  background: #CFD7E0;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .seg-btn.active {
+  background: #009999;
+  color: #FFFFFF;
+  font-weight: 700;
+}
+html[data-ui-skin="tia-portal"] .seg-btn.active:hover {
+  background: #007C80;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="tia-portal"] .input,
+html[data-ui-skin="tia-portal"] .textarea {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-radius: 1px;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .input:focus,
+html[data-ui-skin="tia-portal"] .textarea:focus {
+  border-color: #009999;
+  box-shadow: 0 0 0 1px rgba(0, 153, 153, 0.25);
+}
+
+/* ==================== 9. INSPECTOR & DOCK (STEEL PANEL) ==================== */
+html[data-ui-skin="tia-portal"] .inspector {
+  background: #E8EDF2;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .dock-tabs {
+  background: #CFD7E0;
+  border-bottom: 1px solid #9BA8B7;
+}
+html[data-ui-skin="tia-portal"] .dock-tab {
+  color: #334155;
+  border-right: 1px solid #B5C1CE;
+}
+html[data-ui-skin="tia-portal"] .dock-tab:last-child {
+  border-right: none;
+}
+html[data-ui-skin="tia-portal"] .dock-tab:hover {
+  background: #DCE3EB;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .dock-tab.active {
+  background: #E8EDF2;
+  color: #007377;
+  border-bottom: 2px solid #009999;
+  font-weight: 700;
+}
+html[data-ui-skin="tia-portal"] .dock-close-btn {
+  color: #334155;
+  border-left-color: #9BA8B7;
+}
+html[data-ui-skin="tia-portal"] .dock-close-btn:hover {
+  background: #DCE3EB;
+  color: #0F172A;
+}
+
+html[data-ui-skin="tia-portal"] .insp-hero {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  border-left: 3px solid #009999;
+}
+html[data-ui-skin="tia-portal"] .insp-hero-kw {
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .insp-hero-util {
+  color: #007C80;
+}
+
+html[data-ui-skin="tia-portal"] .agent-pill {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  color: #334155;
+}
+html[data-ui-skin="tia-portal"] .agent-pill.active {
+  background: #009999;
+  border-color: #007C80;
+  color: #FFFFFF;
+}
+html[data-ui-skin="tia-portal"] .chat-msg {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .chat-msg.user {
+  background: #CBE7E8;
+  border-color: #009999;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .swarm-composer {
+  background: #FFFFFF;
+  border: 1px solid #9BA8B7;
+}
+html[data-ui-skin="tia-portal"] .swarm-composer:focus-within {
+  border-color: #009999;
+}
+
+/* ==================== 10. MODALS, PALETTE, TWIN OVERLAYS & BUILDER CARDS ==================== */
+html[data-ui-skin="tia-portal"] .modal-card,
+html[data-ui-skin="tia-portal"] .palette {
+  background: #F4F7FA;
+  border: 1px solid #768699;
+  border-top: 3px solid #009999;
+  border-radius: 2px;
+  color: #0F172A;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28);
+}
+html[data-ui-skin="tia-portal"] .modal-card .pane-head,
+html[data-ui-skin="tia-portal"] .modal-card .panel-head {
+  background: #DCE3EB;
+  border-bottom: 1px solid #9BA8B7;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .pal-head {
+  background: #FFFFFF;
+  border-bottom: 1px solid #9BA8B7;
+}
+html[data-ui-skin="tia-portal"] .pal-item {
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .pal-item.selected,
+html[data-ui-skin="tia-portal"] .pal-item:hover {
+  background: #CBE7E8;
+  color: #006B6E;
+}
+html[data-ui-skin="tia-portal"] .pal-foot {
+  background: #DCE3EB;
+  border-top: 1px solid #9BA8B7;
+  color: #334155;
+}
+
+html[data-ui-skin="tia-portal"] .fat-popover {
+  background: #F4F7FA;
+  border: 1px solid #D97706;
+  color: #0F172A;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+}
+html[data-ui-skin="tia-portal"] .fat-btn {
+  background: #FFFFFF;
+  border-color: #9BA8B7;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .fat-btn:hover {
+  background: #DCE3EB;
+}
+
+html[data-ui-skin="tia-portal"] .toast {
+  background: #232B35;
+  border: 1px solid #009999;
+  border-left: 3px solid #00B3B3;
+  color: #E6ECF2;
+}
+
+html[data-ui-skin="tia-portal"] .twin-2d-wrap,
+html[data-ui-skin="tia-portal"] .twin-3d-wrap,
+html[data-ui-skin="tia-portal"] .cad-board,
+html[data-ui-skin="tia-portal"] .gis-map-wrap {
+  background-color: var(--sld-bg);
+  border-color: #9BA8B7;
+}
+html[data-ui-skin="tia-portal"] .twin-callout {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #768699;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .twin-callout.crit {
+  background: #FEF2F2;
+  border-color: #C81E1E;
+  color: #991B1B;
+}
+html[data-ui-skin="tia-portal"] .twin-callout.crit .c-val {
+  color: #B91C1C;
+}
+html[data-ui-skin="tia-portal"] .twin-callout.selected {
+  border-color: #009999;
+  box-shadow: 0 0 0 1px #009999;
+}
+
+html[data-ui-skin="tia-portal"] .builder-tpl-card,
+html[data-ui-skin="tia-portal"] .builder-proj-item,
+html[data-ui-skin="tia-portal"] .builder-triage-box {
+  background: #FFFFFF;
+  border-color: #9BA8B7;
+  color: #0F172A;
+}
+html[data-ui-skin="tia-portal"] .builder-tpl-card:hover {
+  background: #F1F5F9;
+  border-color: #009999;
+}
+html[data-ui-skin="tia-portal"] .builder-tpl-card.selected,
+html[data-ui-skin="tia-portal"] .builder-proj-item.active {
+  background: #CBE7E8;
+  border-color: #009999;
+  color: #0F172A;
+}
+
+html[data-ui-skin="tia-portal"] .mobile-bottom-nav {
+  background: #232B35;
+  border-top-color: #475569;
+}
+html[data-ui-skin="tia-portal"] .mob-nav-btn {
+  color: #94A3B8;
+}
+html[data-ui-skin="tia-portal"] .mob-nav-btn.active,
+html[data-ui-skin="tia-portal"] .mob-nav-btn:hover {
+  background: #2E3845;
+  color: #4DD4D4;
+  border-top-color: #009999;
+}

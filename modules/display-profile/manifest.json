@@ -1,0 +1,20 @@
+{
+  "id": "display-profile",
+  "name": "Display Profile & Responsive HMI",
+  "shortLabel": "Display",
+  "version": "1.0.0",
+  "kind": "clean-layer-module",
+  "group": "Engineering",
+  "mountPath": "/api/display-profile",
+  "description": "WinCC-style target HMI screen resolution presets, aspect-locked viewport scaling, adaptive typography/density tokens, and safe-frame authoring overlays.",
+  "entry": "./http.mjs",
+  "styles": "./presentation/styles.css",
+  "dependencies": [],
+  "layers": [
+    "domain",
+    "repository",
+    "service",
+    "http",
+    "presentation"
+  ]
+}

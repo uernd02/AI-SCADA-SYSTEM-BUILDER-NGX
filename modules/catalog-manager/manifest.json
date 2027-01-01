@@ -1,0 +1,32 @@
+{
+  "id": "catalog-manager",
+  "name": "Device Knowledge Catalog Manager",
+  "shortLabel": "Catalog Manager",
+  "description": "Clean-layer backend module for adding custom industrial devices, protocols, and validated Modbus or Native CSV register profiles to the MERGE SQLite Device Knowledge Catalog.",
+  "version": "1.0.0",
+  "layerArchitecture": "clean-hexagonal",
+  "scope": "builder",
+  "layers": {
+    "domain": [
+      "./domain/contracts.mjs",
+      "./domain/errors.mjs",
+      "./domain/catalogIdentity.mjs",
+      "./domain/csvParser.mjs"
+    ],
+    "ports": [
+      "./ports/catalogRepositoryPort.mjs",
+      "./ports/auditPort.mjs"
+    ],
+    "application": [
+      "./application/previewDeviceCsv.mjs",
+      "./application/addDeviceCatalog.mjs"
+    ],
+    "infrastructure": [
+      "./infrastructure/sqliteCatalogRepository.mjs"
+    ],
+    "transport": [
+      "./transport/http.mjs"
+    ],
+    "service": "./service.mjs"
+  }
+}

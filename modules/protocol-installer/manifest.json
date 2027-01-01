@@ -1,0 +1,8 @@
+{
+  "id": "protocol-installer",
+  "name": "Protocol Package Installer",
+  "version": "1.0.0",
+  "layerArchitecture": "clean-hexagonal",
+  "dependencies": [],
+  "description": "Clean-layer Ed25519-signed .ngxdriver protocol package preview and atomic installation module (SQLite catalog + disk persistence + live runtime hot-reload)."
+}

@@ -1,0 +1,24 @@
+{
+  "id": "p4-live-user-management",
+  "section": "user-management",
+  "name": "P4 Live · User Management",
+  "version": "1.0.0",
+  "layer": "p4-live",
+  "entry": "ui.js",
+  "apiAdapter": "api.js",
+  "description": "Independent clean-layered P4 live admin module for dual-scope RBAC user accounts, role assignment, feature access checklists, and project device access permissions.",
+  "apiDependencies": [
+    "GET /api/modules/rbac-admin/users",
+    "GET /api/modules/rbac-admin/roles",
+    "GET /api/modules/rbac-admin/permissions-catalog",
+    "POST /api/modules/rbac-admin/users",
+    "PUT /api/modules/rbac-admin/users/:id",
+    "DELETE /api/modules/rbac-admin/users/:id",
+    "GET /api/builder-auth/users",
+    "GET /api/builder-auth/roles",
+    "GET /api/builder-auth/permissions-catalog",
+    "POST /api/builder-auth/users",
+    "PUT /api/builder-auth/users/:id",
+    "DELETE /api/builder-auth/users/:id"
+  ]
+}

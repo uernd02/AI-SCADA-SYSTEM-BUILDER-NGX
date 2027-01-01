@@ -1,0 +1,15 @@
+{
+  "id": "p4-live-tag-list",
+  "section": "tag-list",
+  "name": "P4 Live · Tag List Management",
+  "version": "1.0.0",
+  "entry": "./ui.js",
+  "apiAdapter": "./api.js",
+  "description": "Independent P4 live engineering tag list directory with real-time quality & value polling, multi-facet filtering, inline group/description notes, and CSV/JSON export.",
+  "apiDependencies": [
+    "GET /api/modules/tag-list/tags",
+    "PUT /api/modules/tag-list/notes",
+    "GET /api/modules/tag-list/export.csv",
+    "GET /api/modules/tag-list/export.json"
+  ]
+}

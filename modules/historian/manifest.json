@@ -1,0 +1,9 @@
+{
+  "id": "historian",
+  "name": "Historian",
+  "shortLabel": "Historian",
+  "group": "Data & Analytics",
+  "order": 30,
+  "defaultEnabled": true,
+  "description": "Zero-cap SQLite WAL historian with COV deadband, 1-minute rollups, retention management, and paginated CSV/JSON export."
+}

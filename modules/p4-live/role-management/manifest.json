@@ -1,0 +1,20 @@
+{
+  "id": "p4-live-role-management",
+  "section": "role-management",
+  "name": "P4 Live · Role Management",
+  "version": "1.0.0",
+  "layer": "p4-live",
+  "entry": "ui.js",
+  "apiAdapter": "api.js",
+  "description": "Independent clean-layered P4 live admin module for dual-scope RBAC role management across Project Runtime (/api/modules/rbac-admin/roles) and Main System Builder (/api/builder-auth/roles).",
+  "apiDependencies": [
+    "GET /api/modules/rbac-admin/roles",
+    "POST /api/modules/rbac-admin/roles",
+    "PUT /api/modules/rbac-admin/roles/:id",
+    "DELETE /api/modules/rbac-admin/roles/:id",
+    "GET /api/builder-auth/roles",
+    "POST /api/builder-auth/roles",
+    "PUT /api/builder-auth/roles/:id",
+    "DELETE /api/builder-auth/roles/:id"
+  ]
+}

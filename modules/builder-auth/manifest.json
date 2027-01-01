@@ -1,0 +1,14 @@
+{
+  "id": "builder-auth",
+  "name": "Main System Builder Auth & RBAC",
+  "shortLabel": "Builder Auth",
+  "description": "Independent authentication, session management, role-based access control, and login branding for the Main AI SCADA System Builder.",
+  "version": "1.0.0",
+  "scope": "builder",
+  "layers": {
+    "domain": "./domain.mjs",
+    "repository": "./repository.mjs",
+    "service": "./service.mjs",
+    "http": "./http.mjs"
+  }
+}

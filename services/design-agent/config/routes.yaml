@@ -1,0 +1,43 @@
+# Declarative Intent -> Swarm Route & Skill Mapping
+# Edit or add routes at runtime without rebuilding core agent code.
+
+routes:
+  - id: "vfd_device_faceplate"
+    description: "Bind PLC/VFD/Drive tags from Device Knowledge Catalog and configure interactive SCADA Faceplates"
+    keywords: ["vfd", "siemens", "v20", "abb", "delta", "kinco", "faceplate", "setpoint", "hz", "rpm", "run", "stop", "reset", "bind", "register", "tag", "modbus", "opc"]
+    agents: ["lead_architect", "device_faceplate_agent", "reviewer_fixer"]
+    skills: ["vfd-faceplate-binding", "design-library-template-craft", "scada-isa101-layout"]
+    require_preview: true
+    hill_climb_target_score: 90
+
+  - id: "plant_digital_twin"
+    description: "Design 2D/3D SCADA plant layout, zones, process pipes, digital twin bindings, and templates"
+    keywords: ["plant", "scada", "hmi", "p&id", "pid", "digital twin", "zone", "tank", "pump", "valve", "boiler", "chiller", "water", "solar", "template", "layout", "scene", "design"]
+    agents: ["lead_architect", "device_faceplate_agent", "svg_artisan", "cad_robotics_agent", "reviewer_fixer", "visual_critic"]
+    skills: ["design-library-template-craft", "scada-isa101-layout", "digital-twin-builder", "vfd-faceplate-binding"]
+    require_preview: true
+    hill_climb_target_score: 88
+
+  - id: "robotics_3d_cad"
+    description: "Generate parametric 3D industrial CAD models and articulated robotic workcells (.glb)"
+    keywords: ["robot", "robotic", "6-dof", "arm", "cobot", "agv", "gantry", "conveyor", "3d", "glb", "cad", "kinematic", "joint", "workcell", "mesh"]
+    agents: ["lead_architect", "cad_robotics_agent", "svg_artisan", "visual_critic", "reviewer_fixer"]
+    skills: ["robotics-3d-cad", "design-library-template-craft", "digital-twin-builder"]
+    require_preview: true
+    hill_climb_target_score: 88
+
+  - id: "svg_symbol_craft"
+    description: "Generate clean sanitized ISA-101 2D SVG industrial symbols and PNG icons"
+    keywords: ["svg", "icon", "symbol", "2d", "vector", "png", "graphic", "mimic", "floorplan"]
+    agents: ["svg_artisan", "visual_critic", "reviewer_fixer"]
+    skills: ["svg-industrial-symbol", "design-library-template-craft", "scada-isa101-layout"]
+    require_preview: true
+    hill_climb_target_score: 90
+
+  - id: "general_design_chat"
+    description: "General SCADA design consultation, inspection, or incremental edit"
+    keywords: []
+    agents: ["lead_architect", "reviewer_fixer"]
+    skills: ["design-library-template-craft", "scada-isa101-layout"]
+    require_preview: true
+    hill_climb_target_score: 85

@@ -1,0 +1,24 @@
+[package]
+name = "ngx-napi-addon"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "ngx_license_enforcer_napi"
+crate-type = ["cdylib"]
+
+[[bin]]
+name = "ngx-license-enforcer"
+path = "src/bin/ngx-license-enforcer.rs"
+
+[dependencies]
+base64.workspace = true
+hex.workspace = true
+ngx-hw-collector = { path = "../ngx-hw-collector" }
+ngx-pqc-enforcer = { path = "../ngx-pqc-enforcer" }
+serde.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

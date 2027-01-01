@@ -1,0 +1,27 @@
+# IEC 62443 RBAC, Harness Budgets & Hill-Climbing Quality Policies
+
+harness:
+  max_graph_steps: 24
+  max_tool_calls_per_task: 40
+  max_hill_climb_iterations: 4
+  min_hill_climb_improvement: 1.0
+  default_target_score: 88.0
+  task_timeout_seconds: 240
+  max_concurrent_tasks: 8
+
+rbac:
+  readonly_roles: ["viewer", "readonly", "read-only", "guest"]
+  operator_roles: ["operator"]
+  engineer_roles: ["engineer", "publisher"]
+  admin_roles: ["admin", "administrator"]
+
+  risk_permissions:
+    read: ["viewer", "readonly", "read-only", "guest", "operator", "engineer", "publisher", "admin", "administrator"]
+    draft: ["operator", "engineer", "publisher", "admin", "administrator"]
+    mutate: ["engineer", "publisher", "admin", "administrator"]
+    destructive: ["admin", "administrator"]
+
+staging:
+  always_preview_before_live_apply: true
+  require_revision_backup_on_apply: true
+  allowed_export_formats: ["svg", "glb", "png", "json", "zip"]

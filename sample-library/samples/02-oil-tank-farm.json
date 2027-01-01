@@ -1,0 +1,320 @@
+{
+  "slug": "02-oil-tank-farm",
+  "order": 2,
+  "title": "Bulk Liquid Oil Tank Farm & Custody Transfer Terminal",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-oil-gas",
+  "variantId": "ind-oil-tank",
+  "isMultiSite": false,
+  "clientPrompt": "Generate a 2D+3D Oil Tank Farm SCADA terminal with 6 floating-roof crude/HSD storage tanks, ATG radar level gauges, MOV inlet/outlet valves, BS&W analyzers, H2S gas detectors, and ESD interlocks.",
+  "projectName": "Chattogram Coastal Oil Terminal SCADA",
+  "clientName": "Eastern Petroleum Logistics Ltd.",
+  "location": "Patenga, Chattogram",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "oil-tank-farm",
+  "companionSliceIds": [],
+  "dataClass": "SIMULATED",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 2,
+    "meters": 6,
+    "inverters": 0,
+    "equipment": 14,
+    "sensors": 30,
+    "targetTags": 510
+  },
+  "sites": [
+    {
+      "siteId": "site-02-oil-tank-farm",
+      "siteName": "Chattogram Coastal Oil Terminal SCADA",
+      "sectorType": "ind-oil-gas",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "oil-tank-farm"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-02-oil-tank-farm",
+      "uid": "uid-ent-02-oil-tank-farm",
+      "siteId": "site-02-oil-tank-farm",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Eastern Petroleum Logistics Ltd.",
+      "children": [
+        {
+          "id": "site-02-oil-tank-farm",
+          "uid": "uid-site-02-oil-tank-farm",
+          "siteId": "site-02-oil-tank-farm",
+          "parentId": "ent-02-oil-tank-farm",
+          "nodeType": "SITE",
+          "displayName": "Chattogram Coastal Oil Terminal SCADA",
+          "location": "Patenga, Chattogram",
+          "children": [
+            {
+              "id": "area-02-oil-tank-farm",
+              "uid": "uid-area-02-oil-tank-farm",
+              "siteId": "site-02-oil-tank-farm",
+              "parentId": "site-02-oil-tank-farm",
+              "nodeType": "AREA",
+              "displayName": "Tank Dykes A & B",
+              "children": [
+                {
+                  "id": "gw-02-oil-tank-farm-01",
+                  "uid": "uid-gw-02-oil-tank-farm-01",
+                  "siteId": "site-02-oil-tank-farm",
+                  "parentId": "area-02-oil-tank-farm",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "Modbus TCP / OPC UA"
+                },
+                {
+                  "id": "dev-02-oil-tank-farm-primary-01",
+                  "uid": "uid-site-02-oil-tank-farm-dev-02-oil-tank-farm-primary-01",
+                  "siteId": "site-02-oil-tank-farm",
+                  "parentId": "area-02-oil-tank-farm",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Emerson Rosemount 5900S / Honeywell Enraf",
+                  "protocol": "Modbus TCP / OPC UA",
+                  "tagsCount": 102
+                },
+                {
+                  "id": "dev-02-oil-tank-farm-aux-02",
+                  "uid": "uid-site-02-oil-tank-farm-aux-02",
+                  "siteId": "site-02-oil-tank-farm",
+                  "parentId": "area-02-oil-tank-farm",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Emerson Rosemount 5900S / Honeywell Enraf",
+                  "protocol": "Modbus TCP / OPC UA",
+                  "tagsCount": 77
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "Modbus TCP / OPC UA"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-oil-gas",
+      "deviceModel": "Emerson Rosemount 5900S / Honeywell Enraf",
+      "registerMapCount": 4,
+      "reusedAcrossDevices": 6
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-02-oil-tank-farm-dev-02-oil-tank-farm-primary-01",
+        "deviceId": "dev-02-oil-tank-farm-primary-01",
+        "siteId": "site-02-oil-tank-farm",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-02-oil-tank-farm-aux-02",
+        "deviceId": "dev-02-oil-tank-farm-aux-02",
+        "siteId": "site-02-oil-tank-farm",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-02-oil-tank-farm-01",
+      "uid": "uid-tag-02-oil-tank-farm-01",
+      "siteId": "site-02-oil-tank-farm",
+      "deviceUid": "uid-site-02-oil-tank-farm-dev-02-oil-tank-farm-primary-01",
+      "tagName": "TK101_GROSS_VOL_BBL",
+      "address": "40101",
+      "dataType": "FLOAT32",
+      "rawUnit": "bbl",
+      "unit": "bbl",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": "real-data/slices/oil-tank-farm.json"
+    },
+    {
+      "tagId": "tag-02-oil-tank-farm-02",
+      "uid": "uid-tag-02-oil-tank-farm-02",
+      "siteId": "site-02-oil-tank-farm",
+      "deviceUid": "uid-site-02-oil-tank-farm-dev-02-oil-tank-farm-primary-01",
+      "tagName": "TK101_RADAR_LVL_M",
+      "address": "40103",
+      "dataType": "FLOAT32",
+      "rawUnit": "m",
+      "unit": "m",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-02-oil-tank-farm-03",
+      "uid": "uid-tag-02-oil-tank-farm-03",
+      "siteId": "site-02-oil-tank-farm",
+      "deviceUid": "uid-site-02-oil-tank-farm-dev-02-oil-tank-farm-primary-01",
+      "tagName": "TK101_H2S_PPM",
+      "address": "40105",
+      "dataType": "FLOAT32",
+      "rawUnit": "ppm",
+      "unit": "ppm",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-02-oil-tank-farm-04",
+      "uid": "uid-tag-02-oil-tank-farm-04",
+      "siteId": "site-02-oil-tank-farm",
+      "deviceUid": "uid-site-02-oil-tank-farm-dev-02-oil-tank-farm-primary-01",
+      "tagName": "TK101_INLET_MOV_CMD",
+      "address": "00101",
+      "dataType": "BOOL",
+      "rawUnit": "bool",
+      "unit": "state",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "tank-farm-floating-roof",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-02-oil-tank-farm-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "TK101_GROSS_VOL_BBL"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-02-oil-tank-farm-01",
+      "tagName": "TK101_H2S_PPM",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 10,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "H2S toxic gas high-high ESD trip"
+    },
+    {
+      "ruleId": "alm-02-oil-tank-farm-02",
+      "tagName": "TK101_RADAR_LVL_M",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 13.8,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Tank 101 high-level overfill warning"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 900,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "TK101_GROSS_VOL_BBL",
+          "TK101_RADAR_LVL_M",
+          "TK101_H2S_PPM"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "oil-tank-farm",
+    "count": 192,
+    "validCount": 192,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 6461370.4,
+    "min": 29049,
+    "max": 36490.7,
+    "avg": 33652.970833,
+    "dailyTotal": 3230685.2,
+    "dailyTotalsByDateUtc": {
+      "2026-11-20": 3243030.9,
+      "2026-11-21": 3218339.5
+    },
+    "unit": "bbl",
+    "dataClass": "SIMULATED",
+    "rawSha256": "2b98fec969f06d0f3a7c09e9d18f138ed47500126b03f2b8c09e4df796fbe3f9",
+    "normalizedSha256": "4f37a26f5e6bce60d1b253f3e4b849868f3c5173c6ce79e46dcfccfd4a7c4904",
+    "provenance": {
+      "exactFile": "simulated/sim_oil_tank_farm_48h.csv",
+      "reuseTerms": "NGX-3 SIMULATED fixture; Equinor Volve portal files are REFERENCE_GATED (Equinor Open Data Licence).",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": "Equinor Volve raw multi-GB Azure archive requires Databricks Marketplace / portal acceptance (REFERENCE_GATED)."
+    }
+  }
+}

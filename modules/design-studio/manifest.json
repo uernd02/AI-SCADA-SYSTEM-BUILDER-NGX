@@ -1,0 +1,18 @@
+{
+  "id": "design-studio",
+  "name": "Build Design (2D/3D Studio)",
+  "shortLabel": "Design Studio",
+  "version": "1.0.0",
+  "defaultPort": 4722,
+  "group": "Engineering",
+  "order": 15,
+  "defaultEnabled": true,
+  "mountPath": "/api/design-studio",
+  "capabilities": [
+    "http",
+    "sse",
+    "mcp",
+    "standalone"
+  ],
+  "description": "Unified 2D P&ID and 3D SCADA Design Studio with ISA-101 profiles, semantic auto-binding, atomic blueprints, revision rollback, SSE live telemetry, and IEC 62443 protected writes."
+}

@@ -1,0 +1,850 @@
+/* ==========================================================================
+   UI 03 — Inductive Automation Ignition Designer / Perspective IDE Skin
+   Scope: Strictly html[data-ui-skin="ignition-designer"] (zero leak on default)
+   Palette: Dark-slate Designer IDE (#1C2025 / #1F242A / #252A30 / #2B3139)
+            paired with Ignition Flame Orange (#F97316) & Perspective Sky (#38BDF8)
+   ========================================================================== */
+
+/* ==================== 1. DESIGN TOKENS OVERRIDE ==================== */
+html[data-ui-skin="ignition-designer"],
+html[data-ui-skin="ignition-designer"][data-theme="dark"],
+html[data-ui-skin="ignition-designer"][data-theme="light"] {
+  /* Core Ignition Designer Dark-Slate Surface Ladder */
+  --bg-canvas:        #2B3139;
+  --bg-rail:          #1C2025;
+  --bg-panel:         #1F242A;
+  --bg-elevated:      #252A30;
+  --bg-hover:         #303741;
+  --bg-active:        #374151;
+  --bg-input:         #171B20;
+  --bg-scrim:         rgba(15, 18, 23, 0.78);
+  --bg-glass:         rgba(31, 36, 42, 0.92);
+
+  /* Crisp IDE Structural Borders */
+  --border-hairline:  #2F3640;
+  --border-subtle:    #3B4350;
+  --border-strong:    #4F5969;
+  --border-focus:     #F97316;
+
+  /* High-Contrast IDE Text Luminance Ladder */
+  --text-primary:     #F1F5F9;
+  --text-secondary:   #B6C0CE;
+  --text-muted:       #8490A0;
+  --text-disabled:    #566171;
+
+  /* Dual Signature Accents: Ignition Flame Orange + Perspective Sky */
+  --brand-crimson:        #F97316;
+  --brand-crimson-bg:     rgba(249, 115, 22, 0.15);
+  --brand-crimson-border: rgba(249, 115, 22, 0.50);
+
+  --flow-cyan:            #38BDF8;
+  --flow-cyan-muted:      #0284C7;
+  --flow-cyan-bg:         rgba(56, 189, 248, 0.14);
+  --flow-cyan-border:     rgba(56, 189, 248, 0.42);
+
+  /* ISA-101 Semantic Alarm & Status Tokens (distinct from Flame Orange) */
+  --status-ok:            #22C55E;
+  --status-ok-bg:         rgba(34, 197, 94, 0.13);
+  --status-ok-border:     rgba(34, 197, 94, 0.40);
+
+  --status-warn:          #FBBF24;
+  --status-warn-bg:       rgba(251, 191, 36, 0.14);
+  --status-warn-border:   rgba(251, 191, 36, 0.46);
+
+  --alarm-crit:           #EF4444;
+  --alarm-crit-bg:        rgba(239, 68, 68, 0.16);
+  --alarm-crit-border:    rgba(239, 68, 68, 0.58);
+  --alarm-ack:            #C25959;
+
+  --vision-violet:        #A78BFA;
+  --vision-violet-bg:     rgba(167, 139, 250, 0.13);
+  --vision-violet-border: rgba(167, 139, 250, 0.40);
+
+  /* Equipment & Perspective / SLD Canvas */
+  --equip-stroke:         #8A96A8;
+  --equip-fill:           #232931;
+  --equip-deenergized:    #4B5563;
+  --equip-standby:        #94A3B8;
+  --sld-grid:             #333B46;
+  --sld-bg:               #22272E;
+
+  /* Syntax & Diff Tokens */
+  --diff-add-bg:          rgba(34, 197, 94, 0.12);
+  --diff-add-bar:         #22C55E;
+  --diff-del-bg:          rgba(239, 68, 68, 0.13);
+  --diff-del-bar:         #EF4444;
+  --diff-mod-bg:          rgba(251, 191, 36, 0.12);
+  --diff-mod-bar:         #FBBF24;
+  --syn-key:              #38BDF8;
+  --syn-str:              #86EFAC;
+  --syn-num:              #FB923C;
+  --syn-bool:             #C4B5FD;
+
+  /* Sharp IDE Corner Radii */
+  --radius-xs:            3px;
+  --radius-sm:            3px;
+
+  /* Ignition Designer Internal Accent Helpers */
+  --ign-flame:            #F97316;
+  --ign-flame-deep:       #D9570B;
+  --ign-flame-hover:      #EA580C;
+  --ign-flame-soft:       #FB923C;
+  --ign-flame-bg:         rgba(249, 115, 22, 0.15);
+  --ign-flame-border:     rgba(249, 115, 22, 0.52);
+  --ign-btn-bg:           #2D333B;
+  --ign-btn-hover:        #363E48;
+  --ign-panel-head:       #21262D;
+}
+
+/* ==================== 2. GLOBAL SHELL & SCROLLBARS ==================== */
+html[data-ui-skin="ignition-designer"],
+html[data-ui-skin="ignition-designer"] body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+html[data-ui-skin="ignition-designer"] .app-shell {
+  background: var(--border-subtle);
+}
+
+html[data-ui-skin="ignition-designer"] ::-webkit-scrollbar-track {
+  background: #1C2025;
+}
+
+html[data-ui-skin="ignition-designer"] ::-webkit-scrollbar-thumb {
+  background: #4F5969;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] ::-webkit-scrollbar-thumb:hover {
+  background: #64748B;
+}
+
+html[data-ui-skin="ignition-designer"] code {
+  color: var(--flow-cyan);
+  background: var(--bg-input);
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-xs);
+}
+
+/* ==================== 3. DESIGNER TOP MENU BAR ==================== */
+html[data-ui-skin="ignition-designer"] .topbar {
+  background: #1C2025;
+  border-bottom: 1px solid #3B4350;
+  box-shadow: inset 0 2px 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .brand-sig {
+  border-right-color: #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .brand-bar {
+  width: 3px;
+  height: 20px;
+  background: #F97316;
+  border-radius: 1px;
+}
+
+html[data-ui-skin="ignition-designer"] .brand-name {
+  color: #FFFFFF;
+  letter-spacing: 0.04em;
+}
+
+html[data-ui-skin="ignition-designer"] .brand-ver {
+  color: #FDBA74;
+  background: rgba(249, 115, 22, 0.16);
+  border: 1px solid rgba(249, 115, 22, 0.48);
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .tb-select {
+  background-color: #2D333B;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 12 12' fill='none' stroke='%23B6C0CE' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5,4.5 6,8 9.5,4.5'/%3E%3C/svg%3E");
+  border: 1px solid #4F5969;
+  border-radius: 3px;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .tb-select:hover {
+  background-color: #363E48;
+  border-color: #64748B;
+}
+
+html[data-ui-skin="ignition-designer"] .tb-select:focus {
+  border-color: #F97316;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.35);
+}
+
+html[data-ui-skin="ignition-designer"] .persona-group {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .persona-btn {
+  color: #B6C0CE;
+  border-right-color: #2F3640;
+}
+
+html[data-ui-skin="ignition-designer"] .persona-btn:hover {
+  background: #2D333B;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .persona-btn.active {
+  background: #374151;
+  color: #FFFFFF;
+  box-shadow: inset 0 -2px 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .cmd-trigger {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+  color: #94A3B8;
+}
+
+html[data-ui-skin="ignition-designer"] .cmd-trigger:hover {
+  border-color: #F97316;
+  color: #F1F5F9;
+  background: #1C2025;
+}
+
+html[data-ui-skin="ignition-designer"] kbd {
+  background: #2D333B;
+  border-color: #4F5969;
+  color: #CBD5E1;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .tb-clock {
+  color: #38BDF8;
+  border-left-color: #3B4350;
+}
+
+/* ==================== 4. LEFT TOOL RAIL & PROJECT / TAG BROWSER ==================== */
+html[data-ui-skin="ignition-designer"] .rail {
+  background: #1C2025;
+  border-right: 1px solid #2F3640;
+}
+
+html[data-ui-skin="ignition-designer"] .rail-sep {
+  background: #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .rail-btn {
+  color: #8490A0;
+  border-left: 2px solid transparent;
+  border-radius: 0 3px 3px 0;
+}
+
+html[data-ui-skin="ignition-designer"] .rail-btn:hover {
+  background: #2D333B;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .rail-btn.active {
+  background: #252A30;
+  color: #F97316;
+  border-left-color: #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .sidebar {
+  background: #1F242A;
+}
+
+html[data-ui-skin="ignition-designer"] .pane-head {
+  background: #21262D;
+  border-bottom: 1px solid #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .sidebar .pane-head {
+  box-shadow: inset 2px 0 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .pane-title {
+  color: #DCE3EC;
+  letter-spacing: 0.06em;
+}
+
+html[data-ui-skin="ignition-designer"] .sb-group {
+  color: #F97316;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  border-bottom: 1px solid rgba(249, 115, 22, 0.18);
+  margin-bottom: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .sb-item {
+  color: #B6C0CE;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .sb-item:hover {
+  background: #303741;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .sb-item.active {
+  background: #374151;
+  border-color: #3B4350;
+  border-left: 2px solid #F97316;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+html[data-ui-skin="ignition-designer"] .sb-footer {
+  background: #1C2025;
+  border-top: 1px solid #3B4350;
+}
+
+/* ==================== 5. MAIN PERSPECTIVE CANVAS & CONTEXT BARS ==================== */
+html[data-ui-skin="ignition-designer"] .main-wrap {
+  background-color: #2B3139;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html[data-ui-skin="ignition-designer"] .project-ctx-bar {
+  background: #21262D;
+  border-bottom: 1px solid #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .pcb-part-pill {
+  background: #2D333B;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+  color: #B6C0CE;
+}
+
+html[data-ui-skin="ignition-designer"] .pcb-part-pill:hover {
+  background: #363E48;
+  border-color: #F97316;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .pcb-part-pill.active {
+  background: #374151;
+  border-color: #F97316;
+  color: #FFFFFF;
+  box-shadow: inset 0 -2px 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .watchlist-strip {
+  background: #21262D;
+  border-bottom: 1px solid #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .wl-pill {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+  color: #E2E8F0;
+}
+
+html[data-ui-skin="ignition-designer"] .wl-pill:hover {
+  border-color: #38BDF8;
+  background: #1F242A;
+}
+
+html[data-ui-skin="ignition-designer"] .wl-pill.selected {
+  border-color: #F97316;
+  background: rgba(249, 115, 22, 0.14);
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .view-header {
+  border-bottom-color: #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .view-title {
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .view-sub {
+  color: #94A3B8;
+}
+
+html[data-ui-skin="ignition-designer"] .quickstart-strip {
+  background: #252A30;
+  border: 1px solid rgba(249, 115, 22, 0.45);
+  border-left: 3px solid #F97316;
+  border-radius: 3px;
+}
+
+/* ==================== 6. PERSPECTIVE PANELS & KPI CARDS ==================== */
+html[data-ui-skin="ignition-designer"] .panel {
+  background: #1F242A;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+
+html[data-ui-skin="ignition-designer"] .panel-head {
+  background: #21262D;
+  border-bottom: 1px solid #2F3640;
+  box-shadow: inset 3px 0 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .panel-head .pane-title {
+  color: #E2E8F0;
+}
+
+html[data-ui-skin="ignition-designer"] .kpi-card {
+  background: #252A30;
+  border: 1px solid #3B4350;
+  border-top: 2px solid #38BDF8;
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+html[data-ui-skin="ignition-designer"] .kpi-card.warn {
+  border-color: var(--status-warn-border);
+  border-top-color: var(--status-warn);
+}
+
+html[data-ui-skin="ignition-designer"] .kpi-card.crit {
+  border-color: var(--alarm-crit-border);
+  border-top-color: var(--alarm-crit);
+  background: var(--alarm-crit-bg);
+}
+
+html[data-ui-skin="ignition-designer"] .kpi-label {
+  color: #94A3B8;
+}
+
+html[data-ui-skin="ignition-designer"] .kpi-value {
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .kpi-meta {
+  color: #B6C0CE;
+}
+
+/* ==================== 7. RIGHT PROPERTY EDITOR / INSPECTOR ==================== */
+html[data-ui-skin="ignition-designer"] .inspector {
+  background: #1F242A;
+}
+
+html[data-ui-skin="ignition-designer"] .dock-tabs {
+  background: #1C2025;
+  border-bottom: 1px solid #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .dock-tab {
+  color: #94A3B8;
+  border-bottom: 2px solid transparent;
+}
+
+html[data-ui-skin="ignition-designer"] .dock-tab:hover {
+  background: #252A30;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .dock-tab.active {
+  background: #1F242A;
+  color: #FFFFFF;
+  border-bottom-color: #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .dock-close-btn {
+  border-left-color: #2F3640;
+  color: #94A3B8;
+}
+
+html[data-ui-skin="ignition-designer"] .dock-close-btn:hover {
+  background: #303741;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .insp-hero {
+  background: #252A30;
+  border: 1px solid #3B4350;
+  border-left: 2px solid #38BDF8;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .insp-hero-kw {
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .insp-hero-util {
+  color: #38BDF8;
+}
+
+html[data-ui-skin="ignition-designer"] .insp-rev-details {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .insp-rev-details > summary {
+  color: #F97316;
+}
+
+/* Monospace Property Editor / Tag Binding Table */
+html[data-ui-skin="ignition-designer"] .kv-table {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+}
+
+html[data-ui-skin="ignition-designer"] .kv-item {
+  border-bottom: 1px solid #2F3640;
+  font-family: var(--font-mono);
+}
+
+html[data-ui-skin="ignition-designer"] .kv-item:hover {
+  background: rgba(56, 189, 248, 0.06);
+}
+
+html[data-ui-skin="ignition-designer"] .kv-item .k {
+  color: #94A3B8;
+  font-family: var(--font-mono);
+}
+
+html[data-ui-skin="ignition-designer"] .kv-item .v {
+  color: #38BDF8;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+/* ==================== 8. FLAT IDE CONTROLS, CHIPS & BUTTONS ==================== */
+html[data-ui-skin="ignition-designer"] .chip {
+  background: #252A30;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+  color: #CBD5E1;
+}
+
+html[data-ui-skin="ignition-designer"] .chip.ok {
+  color: var(--status-ok);
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+}
+
+html[data-ui-skin="ignition-designer"] .chip.warn {
+  color: var(--status-warn);
+  background: var(--status-warn-bg);
+  border-color: var(--status-warn-border);
+}
+
+html[data-ui-skin="ignition-designer"] .chip.crit {
+  color: var(--alarm-crit);
+  background: var(--alarm-crit-bg);
+  border-color: var(--alarm-crit-border);
+}
+
+html[data-ui-skin="ignition-designer"] .chip.cyan {
+  color: #38BDF8;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+html[data-ui-skin="ignition-designer"] .chip.vision {
+  color: var(--vision-violet);
+  background: var(--vision-violet-bg);
+  border-color: var(--vision-violet-border);
+}
+
+html[data-ui-skin="ignition-designer"] .btn {
+  background: #2D333B;
+  border: 1px solid #4F5969;
+  border-radius: 3px;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .btn:hover:not(:disabled) {
+  background: #363E48;
+  border-color: #64748B;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .btn.primary {
+  background: #D9570B;
+  border-color: #F97316;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .btn.primary:hover:not(:disabled) {
+  background: #EA580C;
+  border-color: #FB923C;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .btn.ok {
+  background: var(--status-ok-bg);
+  border-color: var(--status-ok-border);
+  color: var(--status-ok);
+}
+
+html[data-ui-skin="ignition-designer"] .btn.warn {
+  background: var(--status-warn-bg);
+  border-color: var(--status-warn-border);
+  color: var(--status-warn);
+}
+
+html[data-ui-skin="ignition-designer"] .btn.crit {
+  background: var(--alarm-crit-bg);
+  border-color: var(--alarm-crit-border);
+  color: var(--alarm-crit);
+}
+
+html[data-ui-skin="ignition-designer"] .icon-btn {
+  border-radius: 3px;
+  color: #B6C0CE;
+}
+
+html[data-ui-skin="ignition-designer"] .icon-btn:hover {
+  background: #2D333B;
+  border-color: #4F5969;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .icon-btn.active {
+  background: #374151;
+  border-color: #F97316;
+  color: #FB923C;
+}
+
+html[data-ui-skin="ignition-designer"] .seg-group {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .seg-btn {
+  color: #B6C0CE;
+  border-right-color: #2F3640;
+}
+
+html[data-ui-skin="ignition-designer"] .seg-btn:hover {
+  background: #2D333B;
+  color: #FFFFFF;
+}
+
+html[data-ui-skin="ignition-designer"] .seg-btn.active {
+  background: #374151;
+  color: #FFFFFF;
+  box-shadow: inset 0 -2px 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .input,
+html[data-ui-skin="ignition-designer"] .textarea,
+html[data-ui-skin="ignition-designer"] .swarm-composer {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .input:focus,
+html[data-ui-skin="ignition-designer"] .textarea:focus,
+html[data-ui-skin="ignition-designer"] .swarm-composer:focus-within {
+  border-color: #F97316;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.30);
+}
+
+/* ==================== 9. PERSPECTIVE DATASET & TAG TABLES ==================== */
+html[data-ui-skin="ignition-designer"] .data-table {
+  border-collapse: collapse;
+}
+
+html[data-ui-skin="ignition-designer"] .data-table th {
+  background: #21262D;
+  color: #94A3B8;
+  border-bottom: 1px solid #3B4350;
+  border-right: 1px solid #2F3640;
+}
+
+html[data-ui-skin="ignition-designer"] .data-table th:last-child {
+  border-right: none;
+}
+
+html[data-ui-skin="ignition-designer"] .data-table td {
+  color: #F1F5F9;
+  border-bottom: 1px solid #2F3640;
+}
+
+html[data-ui-skin="ignition-designer"] .data-table td.num-col {
+  color: #38BDF8;
+}
+
+html[data-ui-skin="ignition-designer"] .data-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.018);
+}
+
+html[data-ui-skin="ignition-designer"] .data-table tbody tr:hover {
+  background: #303741;
+}
+
+html[data-ui-skin="ignition-designer"] .data-table tbody tr.selected {
+  background: #374151;
+  box-shadow: inset 2px 0 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .micro-bar-track {
+  background: #171B20;
+  border-color: #3B4350;
+  border-radius: 2px;
+}
+
+html[data-ui-skin="ignition-designer"] .micro-bar-fill {
+  background: #38BDF8;
+}
+
+/* ==================== 10. 2D/3D TWIN, DVR, COPILOT & MODALS ==================== */
+html[data-ui-skin="ignition-designer"] .twin-2d-wrap,
+html[data-ui-skin="ignition-designer"] .twin-3d-wrap,
+html[data-ui-skin="ignition-designer"] .cad-board,
+html[data-ui-skin="ignition-designer"] .gis-map-wrap {
+  background: #22272E;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .twin-callout {
+  background: rgba(31, 36, 42, 0.94);
+  border-color: #4F5969;
+  color: #F1F5F9;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .twin-callout.crit {
+  background: rgba(52, 16, 18, 0.95);
+  border-color: #EF4444;
+  color: #FEE2E2;
+}
+
+html[data-ui-skin="ignition-designer"] .twin-callout.crit .c-val {
+  color: #FCA5A5;
+}
+
+html[data-ui-skin="ignition-designer"] .twin-callout.selected {
+  border-color: #F97316;
+  box-shadow: 0 0 0 1px #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .dvr-bar {
+  background: #1C2025;
+  border-top: 1px solid #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .dvr-slider::-webkit-slider-thumb {
+  background: #F97316;
+  border-color: #1C2025;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.50);
+}
+
+html[data-ui-skin="ignition-designer"] .dvr-slider::-moz-range-thumb {
+  background: #F97316;
+  border-color: #1C2025;
+}
+
+html[data-ui-skin="ignition-designer"] .dvr-bar.replay-active .dvr-slider::-webkit-slider-thumb {
+  background: var(--status-warn);
+}
+
+html[data-ui-skin="ignition-designer"] .agent-pill {
+  background: #252A30;
+  border-color: #3B4350;
+  border-radius: 3px;
+  color: #B6C0CE;
+}
+
+html[data-ui-skin="ignition-designer"] .agent-pill.active {
+  background: rgba(249, 115, 22, 0.16);
+  border-color: #F97316;
+  color: #FDBA74;
+}
+
+html[data-ui-skin="ignition-designer"] .chat-msg {
+  background: #252A30;
+  border-color: #3B4350;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .chat-msg.user {
+  background: rgba(56, 189, 248, 0.13);
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+html[data-ui-skin="ignition-designer"] .ghost-chip {
+  background: #21262D;
+  border-color: #3B4350;
+  border-radius: 3px;
+  color: #B6C0CE;
+}
+
+html[data-ui-skin="ignition-designer"] .ghost-chip:hover {
+  border-color: #F97316;
+  background: rgba(249, 115, 22, 0.14);
+  color: #FDBA74;
+}
+
+html[data-ui-skin="ignition-designer"] .monaco {
+  background: #171B20;
+  border: 1px solid #3B4350;
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .modal-card,
+html[data-ui-skin="ignition-designer"] .palette {
+  background: #1F242A;
+  border: 1px solid #4F5969;
+  border-top: 2px solid #F97316;
+  border-radius: 3px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62);
+}
+
+html[data-ui-skin="ignition-designer"] .pal-head,
+html[data-ui-skin="ignition-designer"] .pal-foot {
+  background: #21262D;
+  border-color: #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .pal-group {
+  color: #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .pal-item {
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .pal-item.selected,
+html[data-ui-skin="ignition-designer"] .pal-item:hover {
+  background: #374151;
+  color: #FFFFFF;
+  box-shadow: inset 2px 0 0 #F97316;
+}
+
+html[data-ui-skin="ignition-designer"] .fat-popover {
+  background: #1F242A;
+  border: 1px solid #4F5969;
+  border-top: 2px solid var(--status-warn);
+  border-radius: 3px;
+}
+
+html[data-ui-skin="ignition-designer"] .toast {
+  background: #252A30;
+  border: 1px solid rgba(249, 115, 22, 0.48);
+  border-left: 3px solid #F97316;
+  border-radius: 3px;
+  color: #F1F5F9;
+}
+
+html[data-ui-skin="ignition-designer"] .mobile-bottom-nav {
+  background: #1C2025;
+  border-top: 1px solid #3B4350;
+}
+
+html[data-ui-skin="ignition-designer"] .mob-nav-btn.active,
+html[data-ui-skin="ignition-designer"] .mob-nav-btn:hover {
+  background: #252A30;
+  color: #FFFFFF;
+  border-top-color: #F97316;
+}

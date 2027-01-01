@@ -1,0 +1,16 @@
+{
+  "id": "lan-sync",
+  "name": "Wi-Fi Multi-Peer LAN Sync",
+  "version": "1.0.0",
+  "architecture": "clean-hexagonal",
+  "dependencies": [],
+  "description": "Local-first multi-peer Wi-Fi LAN two-way SQLite & protocol package synchronization module (zero external dependencies, HMAC-SHA256 authenticated, private-LAN only).",
+  "scopes": [
+    "catalog",
+    "protocols",
+    "projects",
+    "designs",
+    "components",
+    "features"
+  ]
+}

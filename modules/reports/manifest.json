@@ -1,0 +1,9 @@
+{
+  "id": "reports",
+  "name": "Reports",
+  "shortLabel": "Reports",
+  "group": "Data & Analytics",
+  "order": 50,
+  "defaultEnabled": true,
+  "description": "Live SQLite operational, historian, alarm & shift reports with OpenXML XLSX, UTF-8 CSV, and Print-PDF HTML exports."
+}

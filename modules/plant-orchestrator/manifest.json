@@ -1,0 +1,23 @@
+{
+  "id": "plant-orchestrator",
+  "name": "AI Plant Auto-Builder",
+  "shortLabel": "Plant Auto-Builder",
+  "version": "1.0.0",
+  "group": "Engineering",
+  "order": 30,
+  "defaultPort": 4723,
+  "description": "Deterministic and AI-assisted whole-plant SCADA 2D/3D scene planner, ISA-95 zoned auto-layout solver, process topology parser, and semantic tag binder.",
+  "capabilities": {
+    "standalone": true,
+    "mountable": true,
+    "mcp": true,
+    "offlineDeterministic": true
+  },
+  "routes": {
+    "prefix": "/api/plant-orchestrator",
+    "health": "/health",
+    "plan": "/plan",
+    "buildAndApply": "/build-and-apply",
+    "parseReference": "/parse-reference"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "id": "comm-device-picker",
+  "name": "Communication Device Picker",
+  "shortLabel": "Device Picker",
+  "version": "1.0.0",
+  "kind": "clean-layer-module",
+  "group": "Communication",
+  "description": "Structured category and protocol device picker for Communication Management with deterministic grouping, instant multi-token search filtering, and active group resolution.",
+  "dependencies": [],
+  "layers": [
+    "domain",
+    "presentation"
+  ]
+}

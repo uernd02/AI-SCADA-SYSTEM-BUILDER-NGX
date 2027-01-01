@@ -1,0 +1,22 @@
+{
+  "id": "p4-live-studio",
+  "section": "console",
+  "name": "P4 Live 2D/3D Studio & Telemetry",
+  "version": "1.0.0",
+  "entry": "./ui.js",
+  "apiAdapter": "./api.js",
+  "description": "Independent layered P4 live module providing a zero-WebGL default 2D Live Synoptic SVG schematic for real project devices and tags, on-demand lazy mounting of the Full 2D/3D Design Studio with dual-WebGL protection, and a live RBAC-aware tag telemetry table.",
+  "dependencies": {
+    "contracts": [
+      "../contracts/hostBridge.js"
+    ],
+    "dynamicModules": [
+      "/modules/design-studio/ui.js"
+    ]
+  },
+  "apis": [
+    "GET /api/modules/real-time-overview/snapshot",
+    "POST /api/modules/real-time-overview/write",
+    "GET /api/design-studio/projects/:projectId/blueprint"
+  ]
+}

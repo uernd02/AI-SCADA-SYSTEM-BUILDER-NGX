@@ -1,0 +1,322 @@
+{
+  "slug": "11-data-center",
+  "order": 11,
+  "title": "Tier-III Data Center DCIM / EPMS & PUE SCADA",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-datacenter",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Build a 2D+3D Tier-III Data Center SCADA monitoring IT load, cooling load, live PUE, 2N UPS A/B load %, DC battery bus voltage, CRAC supply temp, and hot/cold aisle rack temperatures.",
+  "projectName": "Kaliakoir Tier-III National Data Center DCIM",
+  "clientName": "CloudInfra Bangladesh Ltd.",
+  "location": "Kaliakoir Hi-Tech Park, Gazipur",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "data-center",
+  "companionSliceIds": [
+    "datacenter-rack-ups-sim"
+  ],
+  "dataClass": "SIMULATED",
+  "sizing": {
+    "sites": 1,
+    "gateways": 4,
+    "plcOrRtu": 4,
+    "meters": 32,
+    "inverters": 0,
+    "equipment": 28,
+    "sensors": 64,
+    "targetTags": 920
+  },
+  "sites": [
+    {
+      "siteId": "site-11-data-center",
+      "siteName": "Kaliakoir Tier-III National Data Center DCIM",
+      "sectorType": "ind-datacenter",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "data-center"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-11-data-center",
+      "uid": "uid-ent-11-data-center",
+      "siteId": "site-11-data-center",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "CloudInfra Bangladesh Ltd.",
+      "children": [
+        {
+          "id": "site-11-data-center",
+          "uid": "uid-site-11-data-center",
+          "siteId": "site-11-data-center",
+          "parentId": "ent-11-data-center",
+          "nodeType": "SITE",
+          "displayName": "Kaliakoir Tier-III National Data Center DCIM",
+          "location": "Kaliakoir Hi-Tech Park, Gazipur",
+          "children": [
+            {
+              "id": "area-11-data-center",
+              "uid": "uid-area-11-data-center",
+              "siteId": "site-11-data-center",
+              "parentId": "site-11-data-center",
+              "nodeType": "AREA",
+              "displayName": "White Space Hall A & UPS Room",
+              "children": [
+                {
+                  "id": "gw-11-data-center-01",
+                  "uid": "uid-gw-11-data-center-01",
+                  "siteId": "site-11-data-center",
+                  "parentId": "area-11-data-center",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "SNMP v3 / Modbus TCP / BACnet IP"
+                },
+                {
+                  "id": "dev-11-data-center-primary-01",
+                  "uid": "uid-site-11-data-center-dev-11-data-center-primary-01",
+                  "siteId": "site-11-data-center",
+                  "parentId": "area-11-data-center",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Vertiv Liebert NXL UPS / Schneider EcoStruxure PDU",
+                  "protocol": "SNMP v3 / Modbus TCP / BACnet IP",
+                  "tagsCount": 184
+                },
+                {
+                  "id": "dev-11-data-center-aux-02",
+                  "uid": "uid-site-11-data-center-aux-02",
+                  "siteId": "site-11-data-center",
+                  "parentId": "area-11-data-center",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Vertiv Liebert NXL UPS / Schneider EcoStruxure PDU",
+                  "protocol": "SNMP v3 / Modbus TCP / BACnet IP",
+                  "tagsCount": 138
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "SNMP v3 / Modbus TCP / BACnet IP"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-datacenter",
+      "deviceModel": "Vertiv Liebert NXL UPS / Schneider EcoStruxure PDU",
+      "registerMapCount": 4,
+      "reusedAcrossDevices": 32
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-11-data-center-dev-11-data-center-primary-01",
+        "deviceId": "dev-11-data-center-primary-01",
+        "siteId": "site-11-data-center",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 47808,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-11-data-center-aux-02",
+        "deviceId": "dev-11-data-center-aux-02",
+        "siteId": "site-11-data-center",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 47808,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-11-data-center-01",
+      "uid": "uid-tag-11-data-center-01",
+      "siteId": "site-11-data-center",
+      "deviceUid": "uid-site-11-data-center-dev-11-data-center-primary-01",
+      "tagName": "DC_IT_LOAD_KW",
+      "address": "40901",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": "real-data/slices/data-center.json"
+    },
+    {
+      "tagId": "tag-11-data-center-02",
+      "uid": "uid-tag-11-data-center-02",
+      "siteId": "site-11-data-center",
+      "deviceUid": "uid-site-11-data-center-dev-11-data-center-primary-01",
+      "tagName": "DC_PUE_LIVE",
+      "address": "40903",
+      "dataType": "FLOAT32",
+      "rawUnit": "ratio",
+      "unit": "PUE",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-11-data-center-03",
+      "uid": "uid-tag-11-data-center-03",
+      "siteId": "site-11-data-center",
+      "deviceUid": "uid-site-11-data-center-dev-11-data-center-primary-01",
+      "tagName": "UPS_A1_LOAD_PCT",
+      "address": "1.3.6.1.4.1.476.1",
+      "dataType": "FLOAT32",
+      "rawUnit": "%",
+      "unit": "%",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-11-data-center-04",
+      "uid": "uid-tag-11-data-center-04",
+      "siteId": "site-11-data-center",
+      "deviceUid": "uid-site-11-data-center-dev-11-data-center-primary-01",
+      "tagName": "RACK_A01_INLET_C",
+      "address": "40907",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "datacenter-white-space-crac-ups",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-11-data-center-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "DC_IT_LOAD_KW"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-11-data-center-01",
+      "tagName": "RACK_A01_INLET_C",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 27,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "ASHRAE A1 rack inlet temperature violation (> 27°C)"
+    },
+    {
+      "ruleId": "alm-11-data-center-02",
+      "tagName": "DC_PUE_LIVE",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 1.55,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Facility PUE efficiency degradation alert"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 900,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "DC_IT_LOAD_KW",
+          "DC_PUE_LIVE",
+          "UPS_A1_LOAD_PCT"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "data-center",
+    "count": 192,
+    "validCount": 192,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 403698,
+    "min": 1920,
+    "max": 2280,
+    "avg": 2102.59375,
+    "dailyTotal": 201849,
+    "dailyTotalsByDateUtc": {
+      "2026-11-20": 201739.7,
+      "2026-11-21": 201958.3
+    },
+    "unit": "kW",
+    "dataClass": "SIMULATED",
+    "rawSha256": "36adaa93e18d74067034ea55de6f207ff32d629c930238f9af90d9471172e621",
+    "normalizedSha256": "01fb31409b0bddc4bc61839d33d8a0770ea0743f9eba233abfc1c8ddad1982aa",
+    "provenance": {
+      "exactFile": "simulated/sim_datacenter_pue_fallback.csv",
+      "reuseTerms": "NGX-3 SIMULATED fixture; OpenEI #8616 is CC BY 4.0.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": "OpenEI #8616 distributes compressed multi-year ZIP/Parquet archives; bounded fixture simulated cleanly."
+    }
+  }
+}

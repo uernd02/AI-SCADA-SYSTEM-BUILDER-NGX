@@ -1,0 +1,8 @@
+{
+  "id": "digital-twin-builder",
+  "name": "3D Digital Twin & Live Behavior Binder",
+  "version": "1.0.0",
+  "description": "Synchronizes 2D P&ID, 3D scene transforms, animated PART_* kinematics, live tag bindings, and Scratch-style logic rules.",
+  "triggers": ["digital twin", "3d", "animation", "kinematics", "live", "behavior", "logic rule", "twin"],
+  "required_tools": ["component_search", "design_get_scene", "comm_get_project_tags"]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "component-library",
+  "name": "Component Library",
+  "shortLabel": "Components",
+  "version": "1.0.0",
+  "defaultPort": 4721,
+  "group": "Engineering",
+  "order": 15,
+  "defaultEnabled": true,
+  "description": "Enterprise ISA-101 2D/3D Industrial Component Library with SHA-256 content-addressed assets, SQLite FTS5 agent search, UDT tag contracts, standalone runtime, and MCP tools.",
+  "capabilities": [
+    "rest",
+    "standalone",
+    "mcp",
+    "fts5",
+    "assets-3d-glb",
+    "assets-2d-svg",
+    "assets-thumb"
+  ]
+}

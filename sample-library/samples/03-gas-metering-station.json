@@ -1,0 +1,320 @@
+{
+  "slug": "03-gas-metering-station",
+  "order": 3,
+  "title": "High-Pressure Fiscal Gas Metering & Regulating Station (RMS)",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-oil-gas",
+  "variantId": "ind-gas-metering",
+  "isMultiSite": false,
+  "clientPrompt": "Build a 2D+3D Fiscal Gas Metering & Regulating Station SCADA with dual ultrasonic/orifice meter runs, flow computers (AGA8), pressure regulating valves, gas chromatograph BTU/HHV, and slam-shut safety status.",
+  "projectName": "Ashuganj City Gate Gas RMS SCADA",
+  "clientName": "Sylhet Gas Transmission Co.",
+  "location": "Ashuganj, Brahmanbaria",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "gas-metering-station",
+  "companionSliceIds": [],
+  "dataClass": "SIMULATED",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 2,
+    "meters": 4,
+    "inverters": 0,
+    "equipment": 10,
+    "sensors": 18,
+    "targetTags": 340
+  },
+  "sites": [
+    {
+      "siteId": "site-03-gas-metering-station",
+      "siteName": "Ashuganj City Gate Gas RMS SCADA",
+      "sectorType": "ind-oil-gas",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "gas-metering-station"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-03-gas-metering-station",
+      "uid": "uid-ent-03-gas-metering-station",
+      "siteId": "site-03-gas-metering-station",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Sylhet Gas Transmission Co.",
+      "children": [
+        {
+          "id": "site-03-gas-metering-station",
+          "uid": "uid-site-03-gas-metering-station",
+          "siteId": "site-03-gas-metering-station",
+          "parentId": "ent-03-gas-metering-station",
+          "nodeType": "SITE",
+          "displayName": "Ashuganj City Gate Gas RMS SCADA",
+          "location": "Ashuganj, Brahmanbaria",
+          "children": [
+            {
+              "id": "area-03-gas-metering-station",
+              "uid": "uid-area-03-gas-metering-station",
+              "siteId": "site-03-gas-metering-station",
+              "parentId": "site-03-gas-metering-station",
+              "nodeType": "AREA",
+              "displayName": "Metering Run A & B",
+              "children": [
+                {
+                  "id": "gw-03-gas-metering-station-01",
+                  "uid": "uid-gw-03-gas-metering-station-01",
+                  "siteId": "site-03-gas-metering-station",
+                  "parentId": "area-03-gas-metering-station",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "Modbus RTU/TCP (AGA8)"
+                },
+                {
+                  "id": "dev-03-gas-metering-station-primary-01",
+                  "uid": "uid-site-03-gas-metering-station-dev-03-gas-metering-station-primary-01",
+                  "siteId": "site-03-gas-metering-station",
+                  "parentId": "area-03-gas-metering-station",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Emerson FloBoss S600+ / Daniel Ultrasonic",
+                  "protocol": "Modbus RTU/TCP (AGA8)",
+                  "tagsCount": 68
+                },
+                {
+                  "id": "dev-03-gas-metering-station-aux-02",
+                  "uid": "uid-site-03-gas-metering-station-aux-02",
+                  "siteId": "site-03-gas-metering-station",
+                  "parentId": "area-03-gas-metering-station",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Emerson FloBoss S600+ / Daniel Ultrasonic",
+                  "protocol": "Modbus RTU/TCP (AGA8)",
+                  "tagsCount": 51
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "Modbus RTU/TCP (AGA8)"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-oil-gas",
+      "deviceModel": "Emerson FloBoss S600+ / Daniel Ultrasonic",
+      "registerMapCount": 4,
+      "reusedAcrossDevices": 4
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-03-gas-metering-station-dev-03-gas-metering-station-primary-01",
+        "deviceId": "dev-03-gas-metering-station-primary-01",
+        "siteId": "site-03-gas-metering-station",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-03-gas-metering-station-aux-02",
+        "deviceId": "dev-03-gas-metering-station-aux-02",
+        "siteId": "site-03-gas-metering-station",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-03-gas-metering-station-01",
+      "uid": "uid-tag-03-gas-metering-station-01",
+      "siteId": "site-03-gas-metering-station",
+      "deviceUid": "uid-site-03-gas-metering-station-dev-03-gas-metering-station-primary-01",
+      "tagName": "RUN_A_STD_FLOW_MMSCFD",
+      "address": "40201",
+      "dataType": "FLOAT32",
+      "rawUnit": "MMSCFD",
+      "unit": "MMSCFD",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": "real-data/slices/gas-metering-station.json"
+    },
+    {
+      "tagId": "tag-03-gas-metering-station-02",
+      "uid": "uid-tag-03-gas-metering-station-02",
+      "siteId": "site-03-gas-metering-station",
+      "deviceUid": "uid-site-03-gas-metering-station-dev-03-gas-metering-station-primary-01",
+      "tagName": "RUN_A_STATIC_PRESS_BARG",
+      "address": "40203",
+      "dataType": "FLOAT32",
+      "rawUnit": "barg",
+      "unit": "barg",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-03-gas-metering-station-03",
+      "uid": "uid-tag-03-gas-metering-station-03",
+      "siteId": "site-03-gas-metering-station",
+      "deviceUid": "uid-site-03-gas-metering-station-dev-03-gas-metering-station-primary-01",
+      "tagName": "RUN_A_ORIFICE_DP_MBAR",
+      "address": "40205",
+      "dataType": "FLOAT32",
+      "rawUnit": "mbar",
+      "unit": "mbar",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-03-gas-metering-station-04",
+      "uid": "uid-tag-03-gas-metering-station-04",
+      "siteId": "site-03-gas-metering-station",
+      "deviceUid": "uid-site-03-gas-metering-station-dev-03-gas-metering-station-primary-01",
+      "tagName": "GC_GROSS_HHV_BTU_SCF",
+      "address": "40207",
+      "dataType": "FLOAT32",
+      "rawUnit": "BTU/scf",
+      "unit": "BTU/scf",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "gas-metering-skid-piping",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-03-gas-metering-station-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "RUN_A_STD_FLOW_MMSCFD"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-03-gas-metering-station-01",
+      "tagName": "RUN_A_STATIC_PRESS_BARG",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 60,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "High-pressure slam-shut threshold exceeded"
+    },
+    {
+      "ruleId": "alm-03-gas-metering-station-02",
+      "tagName": "GC_GROSS_HHV_BTU_SCF",
+      "severity": "MEDIUM",
+      "condition": "LT",
+      "threshold": 1000,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Gas heating value below contract spec"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 900,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "RUN_A_STD_FLOW_MMSCFD",
+          "RUN_A_STATIC_PRESS_BARG",
+          "RUN_A_ORIFICE_DP_MBAR"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "gas-metering-station",
+    "count": 192,
+    "validCount": 192,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 3534.544,
+    "min": 17.461,
+    "max": 19.304,
+    "avg": 18.409083,
+    "dailyTotal": 1767.272,
+    "dailyTotalsByDateUtc": {
+      "2026-11-20": 1767.862,
+      "2026-11-21": 1766.682
+    },
+    "unit": "MMSCFD",
+    "dataClass": "SIMULATED",
+    "rawSha256": "9cfd757e741212cac282167afbd577ad73e785194c6b30b31bca2cd14f424277",
+    "normalizedSha256": "09515ec8c0d388471545d9e0f17c0aecad56fe015f91b94d81acd03dfc760aab",
+    "provenance": {
+      "exactFile": "simulated/sim_gas_metering_station_48h.csv",
+      "reuseTerms": "NGX-3 SIMULATED fixture; Equinor Volve portal files are REFERENCE_GATED.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": "Equinor Volve raw portal archive REFERENCE_GATED."
+    }
+  }
+}

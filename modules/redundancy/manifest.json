@@ -1,0 +1,8 @@
+{
+  "id": "redundancy",
+  "name": "High Availability & N-Node Redundancy",
+  "version": "1.0.0",
+  "architecture": "clean-hexagonal",
+  "dependencies": [],
+  "description": "N-node High Availability, Hot/Warm Standby failover, Active-Active deterministic device sharding, quorum split-brain fencing, HMAC-SHA256 peer authentication, and Store-and-Forward historian resilience."
+}

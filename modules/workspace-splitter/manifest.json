@@ -1,0 +1,15 @@
+{
+  "id": "workspace-splitter",
+  "name": "Workspace Pane Splitter",
+  "shortLabel": "Workspace Splitter",
+  "version": "1.0.0",
+  "kind": "clean-layer-module",
+  "group": "Engineering",
+  "description": "Siemens TIA Portal / WinCC-style interactive vertical and horizontal workspace pane splitters with pointer drag, keyboard accessibility, double-click reset, ResizeObserver viewport clamping, and defensive persistence.",
+  "dependencies": [],
+  "layers": [
+    "domain",
+    "infrastructure",
+    "presentation"
+  ]
+}

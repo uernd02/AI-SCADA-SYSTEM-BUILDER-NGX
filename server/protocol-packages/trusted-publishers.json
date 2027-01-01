@@ -1,0 +1,15 @@
+{
+  "ngx-ethercat": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA3Ya6n9Zycpvm/JaNGLeTOUZlr4Qaz8stnD6j0JMcDOs=\n-----END PUBLIC KEY-----\n",
+  "ngx-modbus-tcp": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA7bqTYeDoRWAAS50ZPyxKI47NQul1kp6p8SIl498VY7s=\n-----END PUBLIC KEY-----\n",
+  "ngx-examples": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA7ka2ZmFg6cuNc0uOtjR502Lagn18WaNKIGnHNt1z7Zc=\n-----END PUBLIC KEY-----\n",
+  "ngx-opc-ua": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAaTe2G8md5znT8BNDIGnFOwK4Pmr5qsapdRnWHV7BzKM=\n-----END PUBLIC KEY-----\n",
+  "ngx-raw-tcp": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEADlL6JlKamKnDqqoN+RCPMHhZeKtq+EV942Fs4WD2yGI=\n-----END PUBLIC KEY-----\n",
+  "ngx-industrial": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAZbbZHiyepMxm4jfItgLInWg8m+ITPEs25VL8il2vW7A=\n-----END PUBLIC KEY-----\n",
+  "ngx-bacnet-mstp": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAdejexTHDgvr+Viv13TUN9OPFDUXiwPqhplKWI8LRKxQ=\n-----END PUBLIC KEY-----\n",
+  "ngx-mqtt": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAIEzAIXReVfKepaDPv3ARHQXPb3UchmLhDJf8pHB2vIU=\n-----END PUBLIC KEY-----\n",
+  "ngx-siemens-s7": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA80iuQr7PUWUlz17vFylQDE1EfQxvRdQ0j9G8f7S+36g=\n-----END PUBLIC KEY-----\n",
+  "ngx-modbus-ascii": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEALBs0lURaDuuKPVCsOuOKrBUM0xcOKciFinT3hFz0hT0=\n-----END PUBLIC KEY-----\n",
+  "ngx-dnp3-tcp": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAMzLLaTuO18tLk7x/wke2VMBDFJP3GtwrKwOFO4n3Ws4=\n-----END PUBLIC KEY-----\n",
+  "ngx-dnp3-serial": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAYSy1lu7q2xsSjNSe7LHnavsw38yIDIBfS3UgjEb3nrE=\n-----END PUBLIC KEY-----\n",
+  "ngx-ethernet-ip": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAEKq3WRo77TJHr50f9OXx8pa74ny4WcUVRnXnhjYj6a4=\n-----END PUBLIC KEY-----\n"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "merge-ai-scada-system-builder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MERGE AI SCADA SYSTEM BUILDER — NGX-3 Workstation UI + AI SCADA System Builder SQLite Device Knowledge Catalog & Real Read/Write Communication Engine (Zero Simulator / Zero PostgreSQL)",
+  "scripts": {
+    "start": "node server.mjs",
+    "test:db": "node tests/verify-sqlite-catalog.mjs",
+    "test:comm": "node tests/verify-comm-readwrite.mjs",
+    "test:all": "node tests/verify-sqlite-catalog.mjs && node tests/verify-comm-readwrite.mjs"
+  },
+  "dependencies": {
+    "modbus-serial": "8.0.25",
+    "mqtt": "5.16.1",
+    "node-opcua": "2.187.32",
+    "pg": "^8.23.1",
+    "serialport": "13.0.0"
+  }
+}

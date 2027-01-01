@@ -1,0 +1,189 @@
+/* ==========================================================================
+   MERGE AI SCADA SYSTEM BUILDER — Design Tokens
+   Default: Siemens TIA Portal / WinCC RT Professional (Light Steel-Slate)
+   All legacy CSS variable names are preserved for backward compatibility
+   with existing views and Exported Runnable SCADA Projects.
+   ========================================================================== */
+
+:root,
+[data-theme="light"],
+[data-theme="wincc"] {
+  /* === 1. WINCC TIA PORTAL STEEL-SLATE SURFACES === */
+  --bg-canvas:        #d5dce6;
+  --bg-rail:          #e8edf4;
+  --bg-panel:         #f4f6f9;
+  --bg-elevated:      #ffffff;
+  --bg-hover:         #e4eef9;
+  --bg-active:        #cde1f8;
+  --bg-input:         #ffffff;
+  --bg-scrim:         rgba(28, 32, 38, 0.50);
+  --bg-glass:         rgba(244, 246, 249, 0.94);
+
+  /* === 2. CRISP 1PX ENGINEERING BORDERS === */
+  --border-hairline:  #c8d0dc;
+  --border-subtle:    #a4afbe;
+  --border-strong:    #7d8898;
+  --border-focus:     #3366aa;
+
+  /* === 3. THREE-TIER INDUSTRIAL TEXT LUMINANCE === */
+  --text-primary:     #1b222c;
+  --text-secondary:   #364252;
+  --text-muted:       #596678;
+  --text-disabled:    #8b96a6;
+
+  /* === 4. IEC / ISA-101 SEMANTIC & WINCC ACCENT TOKENS === */
+  --brand-crimson:        #b8242e;
+  --brand-crimson-bg:     rgba(184, 36, 46, 0.10);
+  --brand-crimson-border: rgba(184, 36, 46, 0.44);
+
+  --flow-cyan:            #2d5991;
+  --flow-cyan-muted:      #1d406b;
+  --flow-cyan-bg:         #cde1f8;
+  --flow-cyan-border:     #76a3d8;
+
+  --status-ok:            #1f7a3e;
+  --status-ok-bg:         #e6f4ea;
+  --status-ok-border:     #7ec495;
+
+  --status-warn:          #b8610d;
+  --status-warn-bg:       #fdf2e3;
+  --status-warn-border:   #df9a4c;
+
+  --alarm-crit:           #c42b2b;
+  --alarm-crit-bg:        #fceaea;
+  --alarm-crit-border:    #df8686;
+  --alarm-ack:            #8c2d2d;
+
+  --vision-violet:        #3b4e9c;
+  --vision-violet-bg:     #ebeffa;
+  --vision-violet-border: #93a4db;
+
+  --equip-stroke:         #3e546e;
+  --equip-fill:           #ffffff;
+  --equip-deenergized:    #9aa6b7;
+  --equip-standby:        #68778a;
+  --sld-grid:             #d6dde7;
+  --sld-bg:               #eef2f6;
+
+  /* === 5. MONACO DIFF & IR SYNTAX TOKENS === */
+  --diff-add-bg:          #e6f4ea;
+  --diff-add-bar:         #1f7a3e;
+  --diff-del-bg:          #fceaea;
+  --diff-del-bar:         #c42b2b;
+  --diff-mod-bg:          #fdf2e3;
+  --diff-mod-bar:         #b8610d;
+  --syn-key:              #2d5991;
+  --syn-str:              #1f7a3e;
+  --syn-num:              #b8610d;
+  --syn-bool:             #5243aa;
+
+  /* === 6. TYPOGRAPHY, SHARP RADII & SHELL DIMENSIONS === */
+  --font-sans: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --font-mono: Consolas, 'Courier New', ui-monospace, monospace;
+
+  --radius-none:  0px;
+  --radius-xs:    1px;
+  --radius-sm:    2px;
+
+  --h-topbar:     44px;
+  --w-rail:       48px;
+  --w-sidebar:    212px;
+  --w-inspector:  332px;
+
+  /* === 7. SIEMENS TIA PORTAL / WINCC CHROME TOKENS === */
+  --tia-chrome:             #d5dce6;
+  --tia-chrome-alt:         #e8edf4;
+  --tia-panel:              #f4f6f9;
+  --tia-surface:            #ffffff;
+  --tia-border-dark:        #7d8898;
+  --tia-border-mid:         #a4afbe;
+  --tia-border-light:       #c8d0dc;
+  --tia-titlebar-bg:        linear-gradient(180deg, #343942 0%, #1c2026 100%);
+  --tia-titlebar-fg:        #eef2f6;
+  --tia-menubar-bg:         linear-gradient(180deg, #f3f5f8 0%, #dde2ea 100%);
+  --tia-menubar-border:     #b4becb;
+  --tia-toolbar-bg:         linear-gradient(180deg, #eef1f6 0%, #d4dbe5 100%);
+  --tia-toolbar-border:     #8c97a8;
+  --tia-editor-head-bg:     linear-gradient(180deg, #445a75 0%, #2c3d52 100%);
+  --tia-editor-head-online: linear-gradient(180deg, #df8220 0%, #b8610d 100%);
+  --tia-pane-head-bg:       linear-gradient(180deg, #b6c0ce 0%, #9aa6b7 100%);
+  --tia-pane-head-fg:       #1d242e;
+  --tia-sel-bg:             #cde1f8;
+  --tia-sel-border:         #76a3d8;
+  --tia-insp-nav-active:    #3366aa;
+  --tia-statusbar-bg:       linear-gradient(180deg, #272c34 0%, #171a20 100%);
+  --tia-statusbar-fg:       #dce3ec;
+  --tia-btn-primary-bg:     linear-gradient(180deg, #4b7bb5 0%, #2d5991 100%);
+  --tia-btn-primary-border: #1d406b;
+  --tia-btn-std-bg:         linear-gradient(180deg, #f8f9fb 0%, #d9e0ea 100%);
+  --tia-btn-std-border:     #8693a4;
+  --tia-icon-fg:            #2c3d52;
+  --tia-icon-muted:         #3e546e;
+}
+
+/* === OPTIONAL CONTROL ROOM DARK GRAPHITE (ISA-101 EXPLICIT DARK MODE) === */
+[data-theme="dark"] {
+  --bg-canvas:        #0A0C0F;
+  --bg-rail:          #0D1014;
+  --bg-panel:         #111419;
+  --bg-elevated:      #171B22;
+  --bg-hover:         #1E232C;
+  --bg-active:        #252C37;
+  --bg-input:         #0C0E12;
+  --bg-scrim:         rgba(6, 8, 11, 0.78);
+  --bg-glass:         rgba(15, 19, 25, 0.86);
+
+  --border-hairline:  #1B2028;
+  --border-subtle:    #252B35;
+  --border-strong:    #363E4D;
+  --border-focus:     #22C3E6;
+
+  --text-primary:     #ECEFF4;
+  --text-secondary:   #9BA4B2;
+  --text-muted:       #6B7484;
+  --text-disabled:    #444B57;
+
+  --brand-crimson:        #C81E2B;
+  --brand-crimson-bg:     rgba(200, 30, 43, 0.14);
+  --brand-crimson-border: rgba(200, 30, 43, 0.44);
+
+  --flow-cyan:            #22C3E6;
+  --flow-cyan-muted:      #167E96;
+  --flow-cyan-bg:         rgba(34, 195, 230, 0.12);
+  --flow-cyan-border:     rgba(34, 195, 230, 0.38);
+
+  --status-ok:            #10B981;
+  --status-ok-bg:         rgba(16, 185, 129, 0.11);
+  --status-ok-border:     rgba(16, 185, 129, 0.35);
+
+  --status-warn:          #E5A00D;
+  --status-warn-bg:       rgba(229, 160, 13, 0.12);
+  --status-warn-border:   rgba(229, 160, 13, 0.42);
+
+  --alarm-crit:           #EF4444;
+  --alarm-crit-bg:        rgba(239, 68, 68, 0.15);
+  --alarm-crit-border:    rgba(239, 68, 68, 0.56);
+  --alarm-ack:            #A64444;
+
+  --vision-violet:        #8B9CF4;
+  --vision-violet-bg:     rgba(139, 156, 244, 0.11);
+  --vision-violet-border: rgba(139, 156, 244, 0.36);
+
+  --equip-stroke:         #727B8C;
+  --equip-fill:           #151920;
+  --equip-deenergized:    #3D434F;
+  --equip-standby:        #8E97A6;
+  --sld-grid:             #191E26;
+  --sld-bg:               #0B0E12;
+
+  --diff-add-bg:          rgba(16, 185, 129, 0.11);
+  --diff-add-bar:         #10B981;
+  --diff-del-bg:          rgba(239, 68, 68, 0.12);
+  --diff-del-bar:         #EF4444;
+  --diff-mod-bg:          rgba(229, 160, 13, 0.10);
+  --diff-mod-bar:         #E5A00D;
+  --syn-key:              #7DD3FC;
+  --syn-str:              #86EFAC;
+  --syn-num:              #FCD34D;
+  --syn-bool:             #C4B5FD;
+}

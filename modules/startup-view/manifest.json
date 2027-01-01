@@ -1,0 +1,14 @@
+{
+  "id": "startup-view",
+  "name": "Runtime Startup View & Sidebar Presentation",
+  "shortLabel": "Startup View",
+  "version": "1.0.0",
+  "kind": "clean-layer-module",
+  "group": "Engineering",
+  "description": "WinCC / Ignition-style declarative startup view and initial left-sidebar state configuration for exported client runtimes. Pure domain contract + thin Builder picker + deterministic runtime fallback resolver with zero cross-module dependencies.",
+  "dependencies": [],
+  "layers": [
+    "domain",
+    "presentation"
+  ]
+}

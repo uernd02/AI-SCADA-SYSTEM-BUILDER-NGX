@@ -1,0 +1,9 @@
+{
+  "id": "recipes",
+  "name": "Recipes",
+  "shortLabel": "Recipes",
+  "group": "Automation",
+  "order": 90,
+  "defaultEnabled": false,
+  "description": "ISA-88 inspired setpoint recipe templates, versioned approval lifecycle, interlock-protected PLC download/upload, readback verification, and batch audit reports."
+}

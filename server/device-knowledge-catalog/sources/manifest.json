@@ -1,0 +1,8 @@
+[
+ {"brand":"Siemens","brandCode":"SIEMENS","model":"SINAMICS V20","modelCode":"SINAMICS_V20","file":"Siemens_V20_Registers_Only.csv","rows":9,"sha256":"ea07eb893265d1164a6769f506c5504e8b2c2345a57a4ca9a73d709c3b1db2e0"},
+ {"brand":"Kinco","brandCode":"KINCO","model":"KC100","modelCode":"KC100","file":"Kinco_KC100_Registers_Only.csv","rows":8,"sha256":"ea8ba72bb6ce3c6d5eda9b23829d7d949da9f11a599d5ec9820ff543184ea92a"},
+ {"brand":"HOLIP","brandCode":"HOLIP","model":"HLP-C100","modelCode":"HLP_C100","file":"HOLIP_HLP_C100_Registers_Only (2).csv","rows":15,"sha256":"4621b9c9111cec4b37f69e89644cd678fd6420504d0bd12252af272cff5901c8"},
+ {"brand":"ABB","brandCode":"ABB","model":"ACS380","modelCode":"ACS380","file":"ABB_ACS380_Registers_Only.csv","rows":4,"sha256":"c66ff4ae0f3ed74680270abc92904c724867dfbeaea330c14e460c89160be62b"},
+ {"brand":"Delta","brandCode":"DELTA","model":"VFD-L","modelCode":"VFD_L","file":"Delta_VFD_L_Registers_Slave_3_4.csv","rows":10,"sha256":"406c8511244088f7521eedd2922c0a151ad4d1239ab6e2b57e8611c75988c3a2"},
+ {"brand":"SINEE","brandCode":"SINEE","model":"EM730","modelCode":"EM730","file":"SINEE_EM730_Registers_Slave_7_8.csv","rows":8,"sha256":"98b51cb96d1525e43a4702a47ff4d5bb77b63b9f86a21a0ff665305a2e1a1faa"}
+]

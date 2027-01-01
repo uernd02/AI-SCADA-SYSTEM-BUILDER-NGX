@@ -1,0 +1,309 @@
+{
+  "slug": "19-residential",
+  "order": 19,
+  "title": "Smart Residential Apartment Complex & Home Energy Management",
+  "sectorCategory": "Residential",
+  "templateId": "res-complex",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Build a 2D+3D Smart Residential Complex SCADA with appliance-level energy replay (UCI #374 Wh converted to kWh), indoor temperature/RH comfort zones, lift/pump backup DG transfer, and EV charger load balancing.",
+  "projectName": "Uttara Lakeview Smart Residences HEMS",
+  "clientName": "GreenLiving Estates Ltd.",
+  "location": "Uttara Sector 11, Dhaka",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "residential",
+  "companionSliceIds": [],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 1,
+    "gateways": 2,
+    "plcOrRtu": 1,
+    "meters": 30,
+    "inverters": 1,
+    "equipment": 8,
+    "sensors": 24,
+    "targetTags": 360
+  },
+  "sites": [
+    {
+      "siteId": "site-19-residential",
+      "siteName": "Uttara Lakeview Smart Residences HEMS",
+      "sectorType": "res-complex",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "residential"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-19-residential",
+      "uid": "uid-ent-19-residential",
+      "siteId": "site-19-residential",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "GreenLiving Estates Ltd.",
+      "children": [
+        {
+          "id": "site-19-residential",
+          "uid": "uid-site-19-residential",
+          "siteId": "site-19-residential",
+          "parentId": "ent-19-residential",
+          "nodeType": "SITE",
+          "displayName": "Uttara Lakeview Smart Residences HEMS",
+          "location": "Uttara Sector 11, Dhaka",
+          "children": [
+            {
+              "id": "area-19-residential",
+              "uid": "uid-area-19-residential",
+              "siteId": "site-19-residential",
+              "parentId": "site-19-residential",
+              "nodeType": "AREA",
+              "displayName": "Residential Blocks A-B & Basement EV",
+              "children": [
+                {
+                  "id": "gw-19-residential-01",
+                  "uid": "uid-gw-19-residential-01",
+                  "siteId": "site-19-residential",
+                  "parentId": "area-19-residential",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "MQTT / Modbus TCP"
+                },
+                {
+                  "id": "dev-19-residential-primary-01",
+                  "uid": "uid-site-19-residential-dev-19-residential-primary-01",
+                  "siteId": "site-19-residential",
+                  "parentId": "area-19-residential",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Eastron SDM630 / Zigbee-to-MQTT Bridge",
+                  "protocol": "MQTT / Modbus TCP",
+                  "tagsCount": 72
+                },
+                {
+                  "id": "dev-19-residential-aux-02",
+                  "uid": "uid-site-19-residential-aux-02",
+                  "siteId": "site-19-residential",
+                  "parentId": "area-19-residential",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Eastron SDM630 / Zigbee-to-MQTT Bridge",
+                  "protocol": "MQTT / Modbus TCP",
+                  "tagsCount": 54
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "MQTT / Modbus TCP"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-res-complex",
+      "deviceModel": "Eastron SDM630 / Zigbee-to-MQTT Bridge",
+      "registerMapCount": 3,
+      "reusedAcrossDevices": 31
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-19-residential-dev-19-residential-primary-01",
+        "deviceId": "dev-19-residential-primary-01",
+        "siteId": "site-19-residential",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": {
+          "factor": 0.001
+        }
+      },
+      {
+        "deviceUid": "uid-site-19-residential-aux-02",
+        "deviceId": "dev-19-residential-aux-02",
+        "siteId": "site-19-residential",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-19-residential-01",
+      "uid": "uid-tag-19-residential-01",
+      "siteId": "site-19-residential",
+      "deviceUid": "uid-site-19-residential-dev-19-residential-primary-01",
+      "tagName": "APT_APPLIANCES_KWH",
+      "address": "41401",
+      "dataType": "FLOAT32",
+      "rawUnit": "Wh",
+      "unit": "kWh",
+      "scaleFactor": 0.001,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/residential.json"
+    },
+    {
+      "tagId": "tag-19-residential-02",
+      "uid": "uid-tag-19-residential-02",
+      "siteId": "site-19-residential",
+      "deviceUid": "uid-site-19-residential-dev-19-residential-primary-01",
+      "tagName": "APT_LIVING_TEMP_C",
+      "address": "41403",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-19-residential-03",
+      "uid": "uid-tag-19-residential-03",
+      "siteId": "site-19-residential",
+      "deviceUid": "uid-site-19-residential-dev-19-residential-primary-01",
+      "tagName": "APT_LIVING_RH_PCT",
+      "address": "41405",
+      "dataType": "FLOAT32",
+      "rawUnit": "%",
+      "unit": "%",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "residential-apartment-ev-rooftop",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-19-residential-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "APT_APPLIANCES_KWH"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-19-residential-01",
+      "tagName": "APT_APPLIANCES_KWH",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 0.8,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "10-min apartment peak appliance draw alert"
+    },
+    {
+      "ruleId": "alm-19-residential-02",
+      "tagName": "APT_LIVING_RH_PCT",
+      "severity": "MEDIUM",
+      "condition": "GT",
+      "threshold": 65,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "High indoor humidity dehumidification trigger"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 600,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "APT_APPLIANCES_KWH",
+          "APT_LIVING_TEMP_C",
+          "APT_LIVING_RH_PCT"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "residential",
+    "count": 288,
+    "validCount": 288,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 25.11,
+    "min": 0.02,
+    "max": 0.58,
+    "avg": 0.087188,
+    "dailyTotal": 8.37,
+    "dailyTotalsByDateUtc": {
+      "2016-01-11": 6.59,
+      "2016-01-12": 11.68,
+      "2016-01-13": 6.84
+    },
+    "unit": "kWh",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "136e5445a98ab46fc674aad344c17009804cfdf59aabb9cf8e020e31b6758755",
+    "normalizedSha256": "d74e87fac3547723c8462e1eb6b9f6257f0c734c8dd88716003049cecf062296",
+    "provenance": {
+      "exactFile": "raw/uci_appliances_374_slice.csv",
+      "reuseTerms": "CC BY 4.0 — redistribution permitted with UCI #374 attribution.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

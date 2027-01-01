@@ -1,0 +1,19 @@
+[package]
+name = "ngx-installer-stub"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "ngx-installer-stub"
+path = "src/main.rs"
+
+[dependencies]
+ngx-pqc-enforcer = { path = "../ngx-pqc-enforcer" }
+serde.workspace = true
+serde_json.workspace = true
+sha3.workspace = true
+subtle.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

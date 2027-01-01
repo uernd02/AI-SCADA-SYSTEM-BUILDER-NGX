@@ -1,0 +1,25 @@
+{
+  "id": "ui-theme",
+  "name": "Industrial UI Theme Switcher",
+  "version": "1.0.0",
+  "kind": "ui-presentation-module",
+  "description": "Decoupled industrial SCADA UI theme switcher supporting five vendor-inspired workstation skins scoped via data-ui-skin.",
+  "entry": "./bootstrap.js",
+  "cssAttribute": "data-ui-skin",
+  "defaultTheme": "default",
+  "dependencies": [],
+  "layers": [
+    "domain",
+    "infrastructure",
+    "application",
+    "presentation",
+    "styles"
+  ],
+  "themes": [
+    "default",
+    "tia-portal",
+    "wincc-unified",
+    "ignition-designer",
+    "aveva-intouch"
+  ]
+}

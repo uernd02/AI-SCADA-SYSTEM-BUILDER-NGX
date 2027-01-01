@@ -1,0 +1,9 @@
+{
+  "id": "runtime-license",
+  "name": "Runtime License Activation Gate & Fixed-Offline Enforcer",
+  "version": "1.0.0",
+  "phase": "Phase 4",
+  "description": "First-run online & air-gapped (.req/.ngxlic) activation gate, compiled Rust fixed-offline enforcer, IEC 62443 safety-first grace behavior, and Primary/Standby redundant pair certificate sync.",
+  "architecture": "domain -> ports -> application -> adapters -> transport -> ui",
+  "zeroExternalDependencies": true
+}

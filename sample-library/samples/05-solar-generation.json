@@ -1,0 +1,357 @@
+{
+  "slug": "05-solar-generation",
+  "order": 5,
+  "title": "Utility & C&I Solar PV Generation Plant (10 MWp / 20 Inverters)",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-solar",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Design a 2D SLD + 3D PV array SCADA for a Solar Generation Plant with 50 smart energy meters, 20 string inverters, and 10 weather/irradiance sensors targeting 1,000 SCADA tags, real PVDAQ replay validation, and PR/yield KPIs.",
+  "projectName": "N.S Textile 10 MWp Solar PV SCADA",
+  "clientName": "N.S Textile Services JV",
+  "location": "Mymensingh, Bangladesh",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "solar-generation",
+  "companionSliceIds": [],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 1,
+    "gateways": 4,
+    "plcOrRtu": 2,
+    "meters": 50,
+    "inverters": 20,
+    "equipment": 4,
+    "sensors": 10,
+    "targetTags": 1000
+  },
+  "sites": [
+    {
+      "siteId": "site-05-solar-generation",
+      "siteName": "N.S Textile 10 MWp Solar PV SCADA",
+      "sectorType": "ind-solar",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "solar-generation"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-05-solar-generation",
+      "uid": "uid-ent-05-solar-generation",
+      "siteId": "site-05-solar-generation",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "N.S Textile Services JV",
+      "children": [
+        {
+          "id": "site-05-solar-generation",
+          "uid": "uid-site-05-solar-generation",
+          "siteId": "site-05-solar-generation",
+          "parentId": "ent-05-solar-generation",
+          "nodeType": "SITE",
+          "displayName": "N.S Textile 10 MWp Solar PV SCADA",
+          "location": "Mymensingh, Bangladesh",
+          "children": [
+            {
+              "id": "area-05-solar-generation",
+              "uid": "uid-area-05-solar-generation",
+              "siteId": "site-05-solar-generation",
+              "parentId": "site-05-solar-generation",
+              "nodeType": "AREA",
+              "displayName": "PV Array Blocks 1-4 & Inverter Stations",
+              "children": [
+                {
+                  "id": "gw-05-solar-generation-01",
+                  "uid": "uid-gw-05-solar-generation-01",
+                  "siteId": "site-05-solar-generation",
+                  "parentId": "area-05-solar-generation",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "Modbus TCP / SunSpec"
+                },
+                {
+                  "id": "dev-05-solar-generation-primary-01",
+                  "uid": "uid-site-05-solar-generation-dev-05-solar-generation-primary-01",
+                  "siteId": "site-05-solar-generation",
+                  "parentId": "area-05-solar-generation",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "Huawei SUN2000-215KTL / Schneider PM5560 / Kipp&Zonen SMP10",
+                  "protocol": "Modbus TCP / SunSpec",
+                  "tagsCount": 200
+                },
+                {
+                  "id": "dev-05-solar-generation-aux-02",
+                  "uid": "uid-site-05-solar-generation-aux-02",
+                  "siteId": "site-05-solar-generation",
+                  "parentId": "area-05-solar-generation",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "Huawei SUN2000-215KTL / Schneider PM5560 / Kipp&Zonen SMP10",
+                  "protocol": "Modbus TCP / SunSpec",
+                  "tagsCount": 150
+                },
+                {
+                  "id": "grp-solar-inverters-20",
+                  "uid": "uid-site-05-solar-generation-inverters-20",
+                  "siteId": "site-05-solar-generation",
+                  "parentId": "area-05-solar-generation",
+                  "nodeType": "DEVICE_GROUP",
+                  "displayName": "String Inverter Fleet (20x Huawei SUN2000)",
+                  "count": 20,
+                  "model": "Huawei SUN2000-215KTL",
+                  "protocol": "Modbus TCP / SunSpec",
+                  "tagsCount": 400
+                },
+                {
+                  "id": "grp-solar-meters-50",
+                  "uid": "uid-site-05-solar-generation-meters-50",
+                  "siteId": "site-05-solar-generation",
+                  "parentId": "area-05-solar-generation",
+                  "nodeType": "DEVICE_GROUP",
+                  "displayName": "Smart Feeder & Combiner Meters (50x PM5560)",
+                  "count": 50,
+                  "model": "Schneider PM5560",
+                  "protocol": "Modbus TCP",
+                  "tagsCount": 500
+                },
+                {
+                  "id": "grp-solar-sensors-10",
+                  "uid": "uid-site-05-solar-generation-sensors-10",
+                  "siteId": "site-05-solar-generation",
+                  "parentId": "area-05-solar-generation",
+                  "nodeType": "DEVICE_GROUP",
+                  "displayName": "Weather & Pyranometer Stations (10x WMS)",
+                  "count": 10,
+                  "model": "Kipp & Zonen SMP10 + Pt100",
+                  "protocol": "Modbus RTU/TCP",
+                  "tagsCount": 100
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "Modbus TCP / SunSpec"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-solar",
+      "deviceModel": "Huawei SUN2000-215KTL / Schneider PM5560 / Kipp&Zonen SMP10",
+      "registerMapCount": 4,
+      "reusedAcrossDevices": 70
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-05-solar-generation-dev-05-solar-generation-primary-01",
+        "deviceId": "dev-05-solar-generation-primary-01",
+        "siteId": "site-05-solar-generation",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": {
+          "factor": 0.001
+        }
+      },
+      {
+        "deviceUid": "uid-site-05-solar-generation-aux-02",
+        "deviceId": "dev-05-solar-generation-aux-02",
+        "siteId": "site-05-solar-generation",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-05-solar-generation-01",
+      "uid": "uid-tag-05-solar-generation-01",
+      "siteId": "site-05-solar-generation",
+      "deviceUid": "uid-site-05-solar-generation-dev-05-solar-generation-primary-01",
+      "tagName": "INV01_AC_POWER_KW",
+      "address": "40084",
+      "dataType": "FLOAT32",
+      "rawUnit": "W",
+      "unit": "kW",
+      "scaleFactor": 0.001,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/solar-generation.json"
+    },
+    {
+      "tagId": "tag-05-solar-generation-02",
+      "uid": "uid-tag-05-solar-generation-02",
+      "siteId": "site-05-solar-generation",
+      "deviceUid": "uid-site-05-solar-generation-dev-05-solar-generation-primary-01",
+      "tagName": "WMS01_POA_IRRADIANCE_WM2",
+      "address": "40001",
+      "dataType": "FLOAT32",
+      "rawUnit": "W/m^2",
+      "unit": "W/m^2",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-05-solar-generation-03",
+      "uid": "uid-tag-05-solar-generation-03",
+      "siteId": "site-05-solar-generation",
+      "deviceUid": "uid-site-05-solar-generation-dev-05-solar-generation-primary-01",
+      "tagName": "WMS01_MODULE_TEMP_C",
+      "address": "40003",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-05-solar-generation-04",
+      "uid": "uid-tag-05-solar-generation-04",
+      "siteId": "site-05-solar-generation",
+      "deviceUid": "uid-site-05-solar-generation-dev-05-solar-generation-primary-01",
+      "tagName": "MTR01_AC_VOLTAGE_V",
+      "address": "3028",
+      "dataType": "FLOAT32",
+      "rawUnit": "V",
+      "unit": "V",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Single-Line Diagram (SLD) + Process KPI",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "solar-pv-rooftop-ground-array",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-05-solar-generation-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "INV01_AC_POWER_KW"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-05-solar-generation-01",
+      "tagName": "INV01_AC_POWER_KW",
+      "severity": "CRITICAL",
+      "condition": "LT",
+      "threshold": 0,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Inverter reverse power / fault state"
+    },
+    {
+      "ruleId": "alm-05-solar-generation-02",
+      "tagName": "WMS01_MODULE_TEMP_C",
+      "severity": "HIGH",
+      "condition": "LT",
+      "threshold": -50,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Sensor sentinel (-7999.0) / open-circuit fault detected"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 60,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "INV01_AC_POWER_KW",
+          "WMS01_POA_IRRADIANCE_WM2",
+          "WMS01_MODULE_TEMP_C"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "solar-generation",
+    "count": 288,
+    "validCount": 288,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 0.774129,
+    "min": 0.00265,
+    "max": 0.002731,
+    "avg": 0.002688,
+    "dailyTotal": 0.774129,
+    "dailyTotalsByDateUtc": {
+      "2018-01-01": 0.774129
+    },
+    "unit": "kW",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "b26966666b23c4b182e4dab54afb11122a60bb76e6b531d1ea6bb2e42aa2b83e",
+    "normalizedSha256": "70af39062053a32e51839d719989f829d85bd8a00737b5ef9768cfb140ea39ce",
+    "provenance": {
+      "exactFile": "raw/pvdaq_real_day_slice.csv",
+      "reuseTerms": "CC BY 4.0 / US DOE OpenEI OEDI Public Data — attribution to DOE/NREL PVDAQ required.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

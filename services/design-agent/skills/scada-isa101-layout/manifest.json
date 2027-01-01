@@ -1,0 +1,8 @@
+{
+  "id": "scada-isa101-layout",
+  "name": "ISA-101 High-Performance SCADA Layout",
+  "version": "1.0.0",
+  "description": "Designs collision-free 2D P&ID and 3D Digital Twin plant layouts following ISA-101 and ISA-95 zone standards.",
+  "triggers": ["scada", "hmi", "plant", "layout", "zone", "p&id", "isa-101", "tank", "pump", "valve", "template"],
+  "required_tools": ["component_search", "design_get_scene", "comm_get_project_tags"]
+}

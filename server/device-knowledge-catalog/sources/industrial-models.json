@@ -1,0 +1,643 @@
+[
+  {
+    "brand": "METTLER TOLEDO",
+    "model": "ME203",
+    "type": "Weighing balance",
+    "protocol": "mt-sics",
+    "port": "RS-232",
+    "field": "readout",
+    "setup": "Set RS-232 HOST mode to MT-SICS, CRLF framing and the balance unit to grams.",
+    "sources": [
+      {
+        "name": "ME operating instructions, specifications and sections 10.4.1–2",
+        "url": "https://www.mt.com/dam/product_organizations/laboratory_weighing/basic_weighing/Products/ME/MANUALS/en/OI_ME_Preciosn_and_Analytical_EN.pdf"
+      },
+      {
+        "name": "MT-SICS reference for Standard and Advanced balances, command S",
+        "url": "https://www.mt.com/dam/P5/labtec/17_Miscellaneous/RM_Advanced_and_Standard_Level_Balances_SICS_EN.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "NET_WEIGHT",
+        "name": "Stable net weight",
+        "value": "netWeight",
+        "dataType": "number",
+        "unit": "g",
+        "notes": "S command, signed net mass in the selected gram unit."
+      },
+      {
+        "code": "WEIGHT_UNIT",
+        "name": "Weight unit",
+        "value": "weightUnit",
+        "dataType": "string",
+        "notes": "Unit token reported alongside the mass in the S response."
+      }
+    ]
+  },
+  {
+    "brand": "A&D",
+    "model": "FX-120i",
+    "type": "Weighing balance",
+    "protocol": "and-balance",
+    "port": "RS-232",
+    "field": "readout",
+    "setup": "Select command mode, single-header A&D standard format, CRLF and grams. Match the serial framing. The Q query publishes stable ST readings.",
+    "sources": [
+      {
+        "name": "FZ-i/FX-i instruction manual, data output format and command list",
+        "url": "https://www.aandd.jp/products/manual/balances/fz_fx-i.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "NET_WEIGHT",
+        "name": "Stable weighing value",
+        "value": "netWeight",
+        "dataType": "number",
+        "unit": "g",
+        "notes": "Signed weighing value from a stable standard-format gram reading."
+      },
+      {
+        "code": "WEIGHT_UNIT",
+        "name": "Weight unit",
+        "value": "weightUnit",
+        "dataType": "string",
+        "notes": "Unit field accompanying the weighing value."
+      }
+    ]
+  },
+  {
+    "brand": "Atlas Scientific",
+    "model": "EZO-pH",
+    "type": "pH transmitter",
+    "protocol": "atlas-ezo-uart",
+    "port": "TTL UART",
+    "field": "readout",
+    "setup": "Connect through a voltage-compatible TTL UART adapter. Disable continuous output with C,0 and response codes with *OK,0. Set the read timeout above the measurement duration.",
+    "sources": [
+      {
+        "name": "EZO-pH specifications and UART data protocol",
+        "url": "https://atlas-scientific.com/embedded-solutions/ezo-ph-circuit/"
+      },
+      {
+        "name": "EZO-pH datasheet, UART read command R",
+        "url": "https://files.atlas-scientific.com/pH_EZO_Datasheet.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "PH",
+        "name": "pH",
+        "value": "pH",
+        "dataType": "number",
+        "unit": "pH",
+        "notes": "R returns the pH measurement in single-reading mode."
+      }
+    ]
+  },
+  {
+    "brand": "Vaisala",
+    "model": "WXT536",
+    "type": "Weather transmitter",
+    "protocol": "vaisala-wxt-ascii",
+    "port": "RS-232",
+    "field": "readout",
+    "setup": "Use polled ASCII over RS-232 and include Ta, Ua and Pa in the aR2 message. Configure Celsius, percent RH and hPa.",
+    "sources": [
+      {
+        "name": "WXT530 series, WXT536 specifications",
+        "url": "https://docs.vaisala.com/r/M211607EN-AB/en-US/GUID-9CCA550C-F9D7-48E6-A036-DD3205E9D558/GUID-5016B5AD-5086-442C-B943-FBCFDB7DB860/GUID-AD3DAFAA-7537-453B-969B-B3229E311DD7"
+      },
+      {
+        "name": "WXT530 Series User Guide M211840EN-G, ASCII pressure, temperature and humidity message aR2",
+        "url": "https://docs.vaisala.com/r/M211840EN-G/en-US/GUID-314E0A6B-ED3E-4B09-BDD0-1864CF924817/GUID-79A2B4EC-8207-4B2A-B823-31218EDABB2F/GUID-557F7F16-6795-4147-A17F-D435500E780A"
+      }
+    ],
+    "points": [
+      {
+        "code": "AIR_TEMPERATURE",
+        "name": "Air temperature",
+        "value": "airTemperature",
+        "dataType": "number",
+        "unit": "°C",
+        "notes": "Ta with Celsius unit C."
+      },
+      {
+        "code": "RELATIVE_HUMIDITY",
+        "name": "Relative humidity",
+        "value": "relativeHumidity",
+        "dataType": "number",
+        "unit": "%RH",
+        "notes": "Ua with percent unit P."
+      },
+      {
+        "code": "AIR_PRESSURE",
+        "name": "Air pressure",
+        "value": "airPressure",
+        "dataType": "number",
+        "unit": "hPa",
+        "notes": "Pa with hectopascal unit H."
+      }
+    ]
+  },
+  {
+    "brand": "Eaton",
+    "model": "5SC 2200i RT",
+    "type": "UPS",
+    "protocol": "nut-upsd",
+    "port": "Ethernet",
+    "field": "variable",
+    "setup": "Use a configured upsd server over TCP. The model's demonstrated NUT backend is usbhid-ups over USB. The endpoint is the NUT server.",
+    "sources": [
+      {
+        "name": "Eaton 5SC2200IRT product specification",
+        "url": "https://www.eaton.com/gb/en-gb/skuPage.5SC2200IRT.html"
+      },
+      {
+        "name": "Network UPS Tools device data listing, Eaton 5SC 2200i RT",
+        "url": "https://networkupstools.org/ddl/Eaton/5SC_2200i_RT.html"
+      }
+    ],
+    "points": [
+      {
+        "code": "BATTERY_CHARGE",
+        "name": "Battery charge",
+        "value": "battery.charge",
+        "dataType": "number",
+        "unit": "%",
+        "notes": "Battery charge percentage reported by upsd."
+      },
+      {
+        "code": "BATTERY_RUNTIME",
+        "name": "Estimated runtime",
+        "value": "battery.runtime",
+        "dataType": "number",
+        "unit": "s",
+        "notes": "Estimated time on battery."
+      },
+      {
+        "code": "INPUT_VOLTAGE",
+        "name": "Input voltage",
+        "value": "input.voltage",
+        "dataType": "number",
+        "unit": "V",
+        "notes": "UPS input voltage."
+      },
+      {
+        "code": "OUTPUT_VOLTAGE",
+        "name": "Output voltage",
+        "value": "output.voltage",
+        "dataType": "number",
+        "unit": "V",
+        "notes": "UPS output voltage."
+      },
+      {
+        "code": "LOAD",
+        "name": "UPS load",
+        "value": "ups.load",
+        "dataType": "number",
+        "unit": "%",
+        "notes": "Output load as a percentage."
+      }
+    ]
+  },
+  {
+    "brand": "Pfeiffer Vacuum",
+    "model": "TC 110",
+    "type": "Vacuum pump controller",
+    "protocol": "pfeiffer-rs485",
+    "port": "RS-485",
+    "field": "point",
+    "setup": "Connect the TC 110 electronic drive using its Pfeiffer RS-485 protocol.",
+    "sources": [
+      {
+        "name": "Pfeiffer Vacuum TC 110 operating instructions, parameter list: status requests",
+        "url": "https://www.ajvs.com/library/Pfeiffer_Vacuum_HiPace_300_Turbo_Pump_CF-F__Electronic_Controller_TC110_Instructions.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "ROTATION_SPEED",
+        "name": "Actual rotational speed",
+        "value": "speedHz",
+        "dataType": "number",
+        "unit": "Hz",
+        "notes": "Parameter 309 is the current rotational frequency."
+      },
+      {
+        "code": "OPERATING_HOURS",
+        "name": "Pump operating hours",
+        "value": "runHours",
+        "dataType": "number",
+        "unit": "h",
+        "notes": "Parameter 311 is the pump hour counter."
+      },
+      {
+        "code": "DRIVE_POWER",
+        "name": "Drive power",
+        "value": "drivePower",
+        "dataType": "number",
+        "unit": "W",
+        "notes": "Parameter 316 gives the drive power."
+      }
+    ]
+  },
+  {
+    "brand": "Edwards",
+    "model": "nEXT240D",
+    "type": "Turbomolecular pump",
+    "protocol": "edwards-next",
+    "port": "RS-232",
+    "field": "point",
+    "setup": "Select point-to-point RS-232 serial operation on the pump.",
+    "sources": [
+      {
+        "name": "Edwards nEXT240D product information",
+        "url": "https://global.my.edwardsvacuum.com/Catalog/Pumps/Turbomolecular-Pumps-Mechanical/nEXT-Pumps/nEXT240/p/B81200100"
+      },
+      {
+        "name": "Edwards B800-00-880 Issue C, measured motor speed and system status flags, Table 30",
+        "url": "https://www.idealvac.com/files/manuals/Edwards_nEXT240D-TurbomolecularPump%E2%80%93Manual_3.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "MOTOR_SPEED",
+        "name": "Motor rotational speed",
+        "value": "speedHz",
+        "dataType": "number",
+        "unit": "Hz",
+        "notes": "First field of the ?V852 response is revolutions per second."
+      },
+      {
+        "code": "STATUS_WORD",
+        "name": "System status word",
+        "value": "statusWord",
+        "dataType": "number",
+        "notes": "Second ?V852 field is a hexadecimal bit mask. Bit 0 set indicates pump failure. Bit 1 set indicates speed below the stopped-speed threshold. Bit 2 set indicates speed above the normal-speed threshold.",
+        "flags": [
+          {
+            "code": "FAIL",
+            "bit": 0,
+            "meaning": "Pump failure active",
+            "evidence": "Bit 0 set indicates pump failure."
+          },
+          {
+            "code": "STOPPED_SPEED",
+            "bit": 1,
+            "meaning": "Below stopped-speed threshold",
+            "evidence": "Bit 1 set indicates speed below the stopped-speed threshold."
+          },
+          {
+            "code": "NORMAL_SPEED",
+            "bit": 2,
+            "meaning": "Above normal-speed threshold",
+            "evidence": "Bit 2 set indicates speed above the normal-speed threshold."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "brand": "JULABO",
+    "model": "CF41",
+    "type": "Refrigerated circulator",
+    "protocol": "julabo-serial",
+    "port": "RS-485",
+    "field": "point",
+    "setup": "Use addressed RS-485, match the station address and framing, and select Celsius. Use one bath temperature tag on this endpoint and allow at least 250 ms between requests.",
+    "sources": [
+      {
+        "name": "JULABO CF31/CF41 operating manual, section 12, command overview",
+        "url": "https://julabo.us/wp-content/uploads/2025/04/30005413-a-us-cf31-41-031825.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "BATH_TEMPERATURE",
+        "name": "Bath temperature",
+        "value": "bathTemperature",
+        "dataType": "number",
+        "unit": "°C",
+        "notes": "The addressed IN_PV_00 request queries the current bath temperature."
+      }
+    ]
+  },
+  {
+    "brand": "Huber",
+    "model": "Unistat 405",
+    "type": "Temperature control unit",
+    "protocol": "huber-pb",
+    "port": "Ethernet",
+    "field": "point",
+    "setup": "Use the Pilot ONE Ethernet TCP interface and Huber PB protocol. Process temperature requires an attached process sensor.",
+    "sources": [
+      {
+        "name": "Unistat 405 data sheet, Ethernet and Pilot ONE interfaces",
+        "url": "https://www.huber-online.com/daisy_website_files/datenblaetter/en/1002.0047.01.PDF"
+      },
+      {
+        "name": "Huber data communication handbook, section 9 PB commands",
+        "url": "https://huber.global/download/manuals/Handbuch_Datenkommunikation_PB_en.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "TEMPERATURE_SETPOINT",
+        "name": "Temperature setpoint",
+        "value": "setpoint",
+        "dataType": "number",
+        "unit": "°C",
+        "notes": "PB 00 reads the temperature target; the codec converts hundredths of a degree to Celsius."
+      },
+      {
+        "code": "INTERNAL_TEMPERATURE",
+        "name": "Internal temperature",
+        "value": "internalTemperature",
+        "dataType": "number",
+        "unit": "°C",
+        "notes": "PB 01 returns internal temperature."
+      },
+      {
+        "code": "PROCESS_TEMPERATURE",
+        "name": "Process temperature",
+        "value": "processTemperature",
+        "dataType": "number",
+        "unit": "°C",
+        "notes": "PB 07 returns process sensor temperature when available."
+      }
+    ]
+  },
+  {
+    "brand": "Mustek",
+    "model": "PowerMust 600 USB",
+    "type": "UPS",
+    "protocol": "megatec-q1",
+    "port": "RS-232",
+    "field": "point",
+    "setup": "Use the smart RS-232 interface on this USB/serial model.",
+    "sources": [
+      {
+        "name": "Mustek PowerMust UPS manual, section 6",
+        "url": "https://mustek.de/files/22308/manual/EN.pdf"
+      },
+      {
+        "name": "NUT device data listing, Mustek PowerMust 600VA USB",
+        "url": "https://networkupstools.org/ddl/Mustek/PowerMust_600VA_USB.html"
+      },
+      {
+        "name": "Megatec protocol reference, Q1 UPS status inquiry",
+        "url": "https://networkupstools.org/historic/v2.8.0/protocols/megatec.html"
+      }
+    ],
+    "points": [
+      {
+        "code": "INPUT_VOLTAGE",
+        "name": "Input voltage",
+        "value": "inputVoltage",
+        "dataType": "number",
+        "unit": "V",
+        "notes": "Q1 numeric field 1."
+      },
+      {
+        "code": "OUTPUT_VOLTAGE",
+        "name": "Output voltage",
+        "value": "outputVoltage",
+        "dataType": "number",
+        "unit": "V",
+        "notes": "Q1 numeric field 3."
+      },
+      {
+        "code": "LOAD",
+        "name": "UPS load",
+        "value": "loadPercent",
+        "dataType": "number",
+        "unit": "%",
+        "notes": "Q1 numeric field 4."
+      },
+      {
+        "code": "INPUT_FREQUENCY",
+        "name": "Input frequency",
+        "value": "inputFrequency",
+        "dataType": "number",
+        "unit": "Hz",
+        "notes": "Q1 numeric field 5."
+      }
+    ]
+  },
+  {
+    "brand": "Advantech",
+    "model": "ADAM-4017",
+    "type": "Analog input module",
+    "protocol": "advantech-adam-ascii",
+    "port": "RS-485",
+    "field": "channel",
+    "setup": "Select engineering-unit ASCII output, disable the optional checksum, and supply the module address in decimal. Enable the input channels to be read and select their configured units.",
+    "sources": [
+      {
+        "name": "ADAM-4000 Series User Manual, ADAM-4017 characteristics and section 5.1 #AAN",
+        "url": "https://advdownload.advantech.com/productfile/Downloadfile3/1-2AZ5E3C/ADAM-4000_Series_User_manual_Ed.8_FINAL.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "ANALOG_INPUT_0",
+        "name": "Analog input 0",
+        "value": 0,
+        "dataType": "number",
+        "notes": "#AAN queries channel 0; interpretation follows the configured range."
+      },
+      {
+        "code": "ANALOG_INPUT_1",
+        "name": "Analog input 1",
+        "value": 1,
+        "dataType": "number",
+        "notes": "#AAN queries channel 1; interpretation follows the configured range."
+      },
+      {
+        "code": "ANALOG_INPUT_2",
+        "name": "Analog input 2",
+        "value": 2,
+        "dataType": "number",
+        "notes": "#AAN queries channel 2; interpretation follows the configured range."
+      },
+      {
+        "code": "ANALOG_INPUT_3",
+        "name": "Analog input 3",
+        "value": 3,
+        "dataType": "number",
+        "notes": "#AAN queries channel 3; interpretation follows the configured range."
+      },
+      {
+        "code": "ANALOG_INPUT_4",
+        "name": "Analog input 4",
+        "value": 4,
+        "dataType": "number",
+        "notes": "#AAN queries channel 4; interpretation follows the configured range."
+      },
+      {
+        "code": "ANALOG_INPUT_5",
+        "name": "Analog input 5",
+        "value": 5,
+        "dataType": "number",
+        "notes": "#AAN queries channel 5; interpretation follows the configured range."
+      },
+      {
+        "code": "ANALOG_INPUT_6",
+        "name": "Analog input 6",
+        "value": 6,
+        "dataType": "number",
+        "notes": "#AAN queries channel 6; interpretation follows the configured range."
+      },
+      {
+        "code": "ANALOG_INPUT_7",
+        "name": "Analog input 7",
+        "value": 7,
+        "dataType": "number",
+        "notes": "#AAN queries channel 7; interpretation follows the configured range."
+      }
+    ]
+  },
+  {
+    "brand": "OMRON",
+    "model": "CP1L-M30DR-A",
+    "type": "PLC",
+    "protocol": "omron-host-link",
+    "port": "RS-232",
+    "field": "address",
+    "setup": "Fit the CP1W-CIF01 RS-232 option and configure the port for C-mode Host Link.",
+    "sources": [
+      {
+        "name": "CP1L model and option-board lineup",
+        "url": "https://www.ia.omron.com/products/family/1916/lineup.html"
+      },
+      {
+        "name": "CP1L specifications, data memory and serial communications",
+        "url": "https://www.ia.omron.com/products/family/1916/specification.html"
+      },
+      {
+        "name": "OMRON W342 Communications Commands Reference, section 4-3-7 DM AREA READ",
+        "url": "https://assets.omron.eu/downloads/latest/manual/en/w342_cs_cj_cp_nsj_communications_commands_reference_manual_en.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "DM0000",
+        "name": "Data memory word DM0000",
+        "value": 0,
+        "dataType": "uint16",
+        "notes": "Raw 16-bit word. Meaning and engineering units come from the installed PLC program."
+      }
+    ]
+  },
+  {
+    "brand": "Panasonic",
+    "model": "AFP0RC14CRS",
+    "type": "PLC",
+    "protocol": "panasonic-mewtocol-com",
+    "port": "RS-232",
+    "field": "address",
+    "setup": "Configure the FP0R-C14 controller's embedded RS-232C COM port in MEWTOCOL-COM mode.",
+    "sources": [
+      {
+        "name": "FP0R AFP0RC14CRS performance specifications",
+        "url": "https://industry.panasonic.com/global/en/products/fasys/plc/plc/number/afp0rc14crs"
+      },
+      {
+        "name": "MEWTOCOL Communication User's Manual, RD data area read",
+        "url": "https://industry.panasonic.eu/storage/custom-upload/Factory%20%26%20Automation/PLC/Manuals/mn_all_plcs_mewtocol_user_pid_en.pdf"
+      }
+    ],
+    "points": [
+      {
+        "code": "DT0",
+        "name": "Data register DT0",
+        "value": 0,
+        "dataType": "uint16",
+        "notes": "Raw data table word. The application program defines its contents."
+      }
+    ]
+  },
+  {
+    "brand": "KEYENCE",
+    "model": "KV-8000",
+    "type": "PLC",
+    "protocol": "keyence-kv-upper-link",
+    "port": "Ethernet",
+    "field": "address",
+    "setup": "Enable the Ethernet upper-link service on the CPU.",
+    "sources": [
+      {
+        "name": "KEYENCE KV-8000 Series specifications",
+        "url": "https://www.keyence.com/products/controls/plc-building-block-type/kv-8000/specs/"
+      },
+      {
+        "name": "KV-8000 Series manuals, Ethernet communications, host-link RD command",
+        "url": "https://www.keyence.com/support/user/controls/plc/manual/building/"
+      }
+    ],
+    "points": [
+      {
+        "code": "DM0",
+        "name": "Data memory word DM0",
+        "value": 0,
+        "dataType": "uint16",
+        "notes": "Read DM0 as an unsigned 16-bit word. The PLC program defines its meaning."
+      }
+    ]
+  },
+  {
+    "brand": "Alicat Scientific",
+    "model": "M-1SLPM-D",
+    "type": "Mass flow meter",
+    "protocol": "alicat-ascii",
+    "port": "RS-232",
+    "field": "measurement",
+    "setup": "Use the RS-232 model. Inspect the data frame with ??D* and confirm its first four numeric fields are absolute pressure in PSIA, temperature in degrees Celsius, volumetric flow in LPM and standardized flow in SLPM. Match the configured terminator. Standard reference conditions follow the instrument settings.",
+    "sources": [
+      {
+        "name": "Alicat M-series manual, model information and full scale ranges",
+        "url": "https://documents.alicat.com/manuals/DOC-MANUAL-9V-M.pdf"
+      },
+      {
+        "name": "Alicat serial communication tutorial, polling and serial data frame",
+        "url": "https://www.alicat.com/support/serial-communication-tutorial/"
+      }
+    ],
+    "points": [
+      {
+        "code": "ABSOLUTE_PRESSURE",
+        "name": "Absolute pressure",
+        "value": "absolutePressure",
+        "unit": "PSIA",
+        "dataType": "number",
+        "notes": "Numeric field 1 of the default M-series response, using the configured PSIA unit."
+      },
+      {
+        "code": "TEMPERATURE",
+        "name": "Gas temperature",
+        "value": "temperature",
+        "unit": "°C",
+        "dataType": "number",
+        "notes": "Numeric field 2 of the default M-series response, using the configured °C unit."
+      },
+      {
+        "code": "VOLUMETRIC_FLOW",
+        "name": "Volumetric flow",
+        "value": "volumetricFlow",
+        "unit": "LPM",
+        "dataType": "number",
+        "notes": "Numeric field 3 of the default M-series response, using the configured LPM unit."
+      },
+      {
+        "code": "MASS_FLOW",
+        "name": "Standardized mass flow",
+        "value": "massFlow",
+        "unit": "SLPM",
+        "dataType": "number",
+        "notes": "Numeric field 4 of the default M-series response, using the configured SLPM unit."
+      }
+    ]
+  }
+]

@@ -1,0 +1,530 @@
+{
+  "slug": "20-mixed-multisite",
+  "order": 20,
+  "title": "Multi-Site Enterprise SCADA (Solar + 11 kV Power + Commercial HVAC)",
+  "sectorCategory": "Multi-Site",
+  "templateId": "ind-solar",
+  "variantId": "mixed-solar-power-hvac",
+  "isMultiSite": true,
+  "clientPrompt": "Create a multi-site enterprise 2D+3D SCADA for Bengal Industrial & Commercial Group spanning 3 sub-sites: Dhaka Rooftop Solar (PVDAQ replay), Gazipur 33/11 kV Power Substation, and Gulshan HQ Central HVAC Plant. Reuse Schneider PM5560 as \"Main Incomer Meter 01\" across all 3 sites with strictly unique id, uid, and siteId.",
+  "projectName": "Bengal Group 3-Site Unified Energy & Utility SCADA",
+  "clientName": "Bengal Industrial & Commercial Group",
+  "location": "Dhaka / Gazipur / Gulshan, Bangladesh",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "solar-generation",
+  "replaySliceIds": [
+    "solar-generation",
+    "power-distribution",
+    "hvac-plant"
+  ],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 3,
+    "gateways": 6,
+    "plcOrRtu": 5,
+    "meters": 24,
+    "inverters": 10,
+    "equipment": 20,
+    "sensors": 30,
+    "targetTags": 1200
+  },
+  "sites": [
+    {
+      "siteId": "site-dhaka-solar",
+      "siteName": "Dhaka Rooftop Solar Array (2.5 MWp)",
+      "sectorType": "ind-solar",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "solar-generation"
+    },
+    {
+      "siteId": "site-gazipur-power",
+      "siteName": "Gazipur 33/11 kV Main Receiving Substation",
+      "sectorType": "ind-power",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "power-distribution"
+    },
+    {
+      "siteId": "site-gulshan-hvac",
+      "siteName": "Gulshan HQ Central Chiller & HVAC Plant",
+      "sectorType": "ind-hvac",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "hvac-plant"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-ulterior-enterprise",
+      "uid": "uid-ent-ulterior-enterprise",
+      "siteId": "enterprise-global",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Bengal Industrial & Commercial Group",
+      "children": [
+        {
+          "id": "site-dhaka-solar",
+          "uid": "uid-site-dhaka-solar",
+          "siteId": "site-dhaka-solar",
+          "parentId": "ent-ulterior-enterprise",
+          "nodeType": "SITE",
+          "displayName": "Dhaka Rooftop Solar Array (2.5 MWp)",
+          "children": [
+            {
+              "id": "area-dhaka-solar-lv",
+              "uid": "uid-area-dhaka-solar-lv",
+              "siteId": "site-dhaka-solar",
+              "parentId": "site-dhaka-solar",
+              "nodeType": "AREA",
+              "displayName": "Solar AC Combiner & Inverter Deck",
+              "children": [
+                {
+                  "id": "dev-dhaka-incomer-01",
+                  "uid": "uid-site-dhaka-solar-main-incomer-01",
+                  "siteId": "site-dhaka-solar",
+                  "parentId": "area-dhaka-solar-lv",
+                  "nodeType": "DEVICE",
+                  "displayName": "Main Incomer Meter 01",
+                  "model": "Schneider PM5560",
+                  "protocol": "Modbus TCP",
+                  "tagsCount": 45
+                },
+                {
+                  "id": "dev-dhaka-inv-01",
+                  "uid": "uid-site-dhaka-solar-inv-01",
+                  "siteId": "site-dhaka-solar",
+                  "parentId": "area-dhaka-solar-lv",
+                  "nodeType": "DEVICE",
+                  "displayName": "PV String Inverter 01",
+                  "model": "Huawei SUN2000-215KTL",
+                  "protocol": "Modbus TCP",
+                  "tagsCount": 30
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "site-gazipur-power",
+          "uid": "uid-site-gazipur-power",
+          "siteId": "site-gazipur-power",
+          "parentId": "ent-ulterior-enterprise",
+          "nodeType": "SITE",
+          "displayName": "Gazipur 33/11 kV Main Receiving Substation",
+          "children": [
+            {
+              "id": "area-gazipur-11kv-swgr",
+              "uid": "uid-area-gazipur-11kv-swgr",
+              "siteId": "site-gazipur-power",
+              "parentId": "site-gazipur-power",
+              "nodeType": "AREA",
+              "displayName": "11 kV Switchgear Bay",
+              "children": [
+                {
+                  "id": "dev-gazipur-incomer-01",
+                  "uid": "uid-site-gazipur-power-main-incomer-01",
+                  "siteId": "site-gazipur-power",
+                  "parentId": "area-gazipur-11kv-swgr",
+                  "nodeType": "DEVICE",
+                  "displayName": "Main Incomer Meter 01",
+                  "model": "Schneider PM5560",
+                  "protocol": "Modbus TCP",
+                  "tagsCount": 45
+                },
+                {
+                  "id": "dev-gazipur-fdr-01",
+                  "uid": "uid-site-gazipur-power-fdr-01",
+                  "siteId": "site-gazipur-power",
+                  "parentId": "area-gazipur-11kv-swgr",
+                  "nodeType": "DEVICE",
+                  "displayName": "11 kV Feeder Relay FDR-01",
+                  "model": "Schneider Easergy P5",
+                  "protocol": "IEC 61850",
+                  "tagsCount": 40
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "site-gulshan-hvac",
+          "uid": "uid-site-gulshan-hvac",
+          "siteId": "site-gulshan-hvac",
+          "parentId": "ent-ulterior-enterprise",
+          "nodeType": "SITE",
+          "displayName": "Gulshan HQ Central Chiller & HVAC Plant",
+          "children": [
+            {
+              "id": "area-gulshan-chiller-mcc",
+              "uid": "uid-area-gulshan-chiller-mcc",
+              "siteId": "site-gulshan-hvac",
+              "parentId": "site-gulshan-hvac",
+              "nodeType": "AREA",
+              "displayName": "Chiller MCC & AHU Plant",
+              "children": [
+                {
+                  "id": "dev-gulshan-incomer-01",
+                  "uid": "uid-site-gulshan-hvac-main-incomer-01",
+                  "siteId": "site-gulshan-hvac",
+                  "parentId": "area-gulshan-chiller-mcc",
+                  "nodeType": "DEVICE",
+                  "displayName": "Main Incomer Meter 01",
+                  "model": "Schneider PM5560",
+                  "protocol": "Modbus TCP",
+                  "tagsCount": 45
+                },
+                {
+                  "id": "dev-gulshan-chiller-01",
+                  "uid": "uid-site-gulshan-hvac-chiller-01",
+                  "siteId": "site-gulshan-hvac",
+                  "parentId": "area-gulshan-chiller-mcc",
+                  "nodeType": "DEVICE",
+                  "displayName": "Centrifugal Chiller CH-01",
+                  "model": "York YK BACnet Controller",
+                  "protocol": "BACnet/IP",
+                  "tagsCount": 35
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "Modbus TCP",
+      "IEC 61850",
+      "BACnet/IP"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Multi-Site Edge Gateway Store-and-Forward",
+    "templateReuse": {
+      "profileId": "prof-schneider-pm5560-std",
+      "deviceModel": "Schneider PM5560",
+      "registerMapCount": 45,
+      "reusedAcrossDevices": 3,
+      "note": "Single PM5560 register template instantiated across all 3 sites without ID/UID collision."
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-dhaka-solar-main-incomer-01",
+        "deviceId": "dev-dhaka-incomer-01",
+        "siteId": "site-dhaka-solar",
+        "displayName": "Main Incomer Meter 01",
+        "model": "Schneider PM5560",
+        "hostOrAddress": "10.20.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": {
+          "ctRatio": "600/5"
+        }
+      },
+      {
+        "deviceUid": "uid-site-gazipur-power-main-incomer-01",
+        "deviceId": "dev-gazipur-incomer-01",
+        "siteId": "site-gazipur-power",
+        "displayName": "Main Incomer Meter 01",
+        "model": "Schneider PM5560",
+        "hostOrAddress": "10.20.2.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1500,
+        "scalingOverride": {
+          "ctRatio": "1200/5"
+        }
+      },
+      {
+        "deviceUid": "uid-site-gulshan-hvac-main-incomer-01",
+        "deviceId": "dev-gulshan-incomer-01",
+        "siteId": "site-gulshan-hvac",
+        "displayName": "Main Incomer Meter 01",
+        "model": "Schneider PM5560",
+        "hostOrAddress": "10.20.3.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 2000,
+        "scalingOverride": {
+          "ctRatio": "600/5"
+        }
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-ms-dhaka-pv-kw",
+      "uid": "uid-tag-ms-dhaka-pv-kw",
+      "siteId": "site-dhaka-solar",
+      "deviceUid": "uid-site-dhaka-solar-inv-01",
+      "tagName": "DHAKA_PV_AC_POWER_KW",
+      "address": "40084",
+      "dataType": "FLOAT32",
+      "rawUnit": "W",
+      "unit": "kW",
+      "scaleFactor": 0.001,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/solar-generation.json"
+    },
+    {
+      "tagId": "tag-ms-dhaka-incomer-kw",
+      "uid": "uid-tag-ms-dhaka-incomer-kw",
+      "siteId": "site-dhaka-solar",
+      "deviceUid": "uid-site-dhaka-solar-main-incomer-01",
+      "tagName": "DHAKA_INCOMER_KW",
+      "address": "3060",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-ms-gazipur-fdr-kw",
+      "uid": "uid-tag-ms-gazipur-fdr-kw",
+      "siteId": "site-gazipur-power",
+      "deviceUid": "uid-site-gazipur-power-main-incomer-01",
+      "tagName": "GAZIPUR_FDR01_ACTIVE_KW",
+      "address": "3060",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": "real-data/slices/power-distribution.json"
+    },
+    {
+      "tagId": "tag-ms-gulshan-chiller-kw",
+      "uid": "uid-tag-ms-gulshan-chiller-kw",
+      "siteId": "site-gulshan-hvac",
+      "deviceUid": "uid-site-gulshan-hvac-chiller-01",
+      "tagName": "GULSHAN_CHILLER_KW",
+      "address": "AI:201",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": "real-data/slices/hvac-plant.json"
+    },
+    {
+      "tagId": "tag-ms-gulshan-incomer-kw",
+      "uid": "uid-tag-ms-gulshan-incomer-kw",
+      "siteId": "site-gulshan-hvac",
+      "deviceUid": "uid-site-gulshan-hvac-main-incomer-01",
+      "tagName": "GULSHAN_INCOMER_KW",
+      "address": "3060",
+      "dataType": "FLOAT32",
+      "rawUnit": "kW",
+      "unit": "kW",
+      "scaleFactor": 1,
+      "dataClass": "SIMULATED",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Multi-Site Geo/Enterprise Overview + Per-Site SLD/P&ID",
+      "layers": [
+        "Enterprise Site Cards",
+        "Per-Site SLD/P&ID",
+        "Cross-Site Power Flow",
+        "Alarm Summary"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "multisite-solar-substation-hvac-campus",
+      "cameraDefault": [
+        38,
+        24,
+        38
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-dhaka-incomer-01",
+          "meshName": "Dhaka_Incomer_PM5560",
+          "bindTag": "DHAKA_INCOMER_KW"
+        },
+        {
+          "nodeId": "dev-gazipur-incomer-01",
+          "meshName": "Gazipur_Incomer_PM5560",
+          "bindTag": "GAZIPUR_FDR01_ACTIVE_KW"
+        },
+        {
+          "nodeId": "dev-gulshan-incomer-01",
+          "meshName": "Gulshan_Incomer_PM5560",
+          "bindTag": "GULSHAN_INCOMER_KW"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-ms-01",
+      "tagName": "DHAKA_PV_AC_POWER_KW",
+      "severity": "CRITICAL",
+      "condition": "LT",
+      "threshold": 0,
+      "deadband": 0.1,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Dhaka Solar inverter fault / reverse power"
+    },
+    {
+      "ruleId": "alm-ms-02",
+      "tagName": "GAZIPUR_FDR01_ACTIVE_KW",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 4500,
+      "deadband": 50,
+      "delaySec": 5,
+      "colorHex": "#F59E0B",
+      "message": "Gazipur 11 kV feeder high demand alert"
+    },
+    {
+      "ruleId": "alm-ms-03",
+      "tagName": "GULSHAN_CHILLER_KW",
+      "severity": "CRITICAL",
+      "condition": "GT",
+      "threshold": 300,
+      "deadband": 5,
+      "delaySec": 5,
+      "colorHex": "#DC2626",
+      "message": "Gulshan HQ chiller kW overload"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 900,
+    "penGroups": [
+      {
+        "groupName": "Cross-Site Power Balance",
+        "tags": [
+          "DHAKA_PV_AC_POWER_KW",
+          "GAZIPUR_FDR01_ACTIVE_KW",
+          "GULSHAN_CHILLER_KW"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Site-by-Site Total kW/kWh",
+      "Solar Offset %",
+      "Multi-Site Peak Coincident Demand"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "solar-generation",
+    "count": 288,
+    "validCount": 288,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 0.774129,
+    "min": 0.00265,
+    "max": 0.002731,
+    "avg": 0.002688,
+    "dailyTotal": 0.774129,
+    "dailyTotalsByDateUtc": {
+      "2018-01-01": 0.774129
+    },
+    "unit": "kW",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "b26966666b23c4b182e4dab54afb11122a60bb76e6b531d1ea6bb2e42aa2b83e",
+    "normalizedSha256": "70af39062053a32e51839d719989f829d85bd8a00737b5ef9768cfb140ea39ce",
+    "subSites": {
+      "site-dhaka-solar": {
+        "sliceId": "solar-generation",
+        "count": 288,
+        "validCount": 288,
+        "gapCount": 0,
+        "duplicateCount": 0,
+        "outOfOrderCount": 0,
+        "counterResetCount": 0,
+        "sum": 0.774129,
+        "min": 0.00265,
+        "max": 0.002731,
+        "avg": 0.002688,
+        "dailyTotal": 0.774129,
+        "dailyTotalsByDateUtc": {
+          "2018-01-01": 0.774129
+        },
+        "unit": "kW",
+        "dataClass": "PUBLIC FIELD REPLAY",
+        "rawSha256": "b26966666b23c4b182e4dab54afb11122a60bb76e6b531d1ea6bb2e42aa2b83e",
+        "normalizedSha256": "70af39062053a32e51839d719989f829d85bd8a00737b5ef9768cfb140ea39ce"
+      },
+      "site-gazipur-power": {
+        "sliceId": "power-distribution",
+        "count": 192,
+        "validCount": 192,
+        "gapCount": 0,
+        "duplicateCount": 0,
+        "outOfOrderCount": 0,
+        "counterResetCount": 0,
+        "sum": 730816.99,
+        "min": 3012.48,
+        "max": 4621.42,
+        "avg": 3806.33849,
+        "dailyTotal": 365408.495,
+        "dailyTotalsByDateUtc": {
+          "2026-11-20": 380870.83,
+          "2026-11-21": 349946.16
+        },
+        "unit": "kW",
+        "dataClass": "SIMULATED",
+        "rawSha256": "4de2145e24c191047c0a63c4453867bacb3ff38719dd8c81909fee21620ae9ad",
+        "normalizedSha256": "0c168c869ba5dbb0de647ad93d467553b7e88980ae046180913c09e8771c9e11"
+      },
+      "site-gulshan-hvac": {
+        "sliceId": "hvac-plant",
+        "count": 168,
+        "validCount": 168,
+        "gapCount": 0,
+        "duplicateCount": 0,
+        "outOfOrderCount": 0,
+        "counterResetCount": 0,
+        "sum": 23219,
+        "min": 25,
+        "max": 250,
+        "avg": 138.208333,
+        "dailyTotal": 3317,
+        "dailyTotalsByDateUtc": {
+          "2026-11-20": 3317,
+          "2026-11-21": 3317,
+          "2026-11-22": 3317,
+          "2026-11-23": 3317,
+          "2026-11-24": 3317,
+          "2026-11-25": 3317,
+          "2026-11-26": 3317
+        },
+        "unit": "kW",
+        "dataClass": "SIMULATED",
+        "rawSha256": "4f36ed2c39b0ada760e95db2789ffdc2471d427495532ce26f2851ff5f32a69a",
+        "normalizedSha256": "9afc97318c8167923a86a9c6e8e1689959efe569f865d0f54e5a89ddea567a84"
+      }
+    }
+  }
+}

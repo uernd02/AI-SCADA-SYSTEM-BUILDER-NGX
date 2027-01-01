@@ -1,0 +1,9 @@
+{
+  "id": "real-time-overview",
+  "name": "Real-Time Overview",
+  "shortLabel": "Overview",
+  "group": "Operations",
+  "order": 10,
+  "defaultEnabled": true,
+  "description": "High-scale live KPIs, connected field device fleet health, paginated live tag matrix, and RBAC-safe write control."
+}

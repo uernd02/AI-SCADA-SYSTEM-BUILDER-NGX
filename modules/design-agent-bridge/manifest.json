@@ -1,0 +1,19 @@
+{
+  "id": "design-agent-bridge",
+  "name": "Design Builder AI SCADA Bridge",
+  "shortLabel": "Design AI Bridge",
+  "version": "1.0.0",
+  "group": "Engineering",
+  "order": 16,
+  "defaultEnabled": true,
+  "mountPath": "/api/design-agent-bridge",
+  "proxyMountPath": "/api/design-agent",
+  "capabilities": [
+    "http",
+    "sse-proxy",
+    "rbac-enforced",
+    "sidecar-manager",
+    "scada-catalog-bridge"
+  ],
+  "description": "Thin, zero-AI-logic Node.js bridge delegating Device Knowledge Catalog, Project Comm, Faceplate Contracts, Design Studio, Component Library, and Template Library operations with strict IEC 62443 RBAC enforcement and SSE reverse proxy to the Design Builder AI sidecar."
+}

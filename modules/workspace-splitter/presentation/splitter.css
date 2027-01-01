@@ -1,0 +1,111 @@
+/* ==========================================================================
+   MODULE: workspace-splitter / presentation / splitter.css
+   THEME:  Siemens TIA Portal / WinCC RT Professional (Steel-Slate Chrome)
+   ========================================================================== */
+
+.ws-splitter {
+  position: relative;
+  flex: 0 0 6px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  background: var(--tia-chrome, #d5dce6);
+  color: var(--tia-border-dark, #7d8898);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  z-index: 12;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+/* Vertical divider (left <-> right width resize) */
+.ws-splitter-v {
+  width: 6px;
+  min-width: 6px;
+  height: auto;
+  align-self: stretch;
+  cursor: col-resize;
+  border-left: 1px solid var(--tia-border-mid, #a4afbe);
+  border-right: 1px solid var(--tia-border-dark, #7d8898);
+}
+
+/* Horizontal divider (top <-> bottom height resize) */
+.ws-splitter-h {
+  height: 6px;
+  min-height: 6px;
+  width: auto;
+  align-self: stretch;
+  cursor: row-resize;
+  border-top: 1px solid var(--tia-border-mid, #a4afbe);
+  border-bottom: 1px solid var(--tia-border-dark, #7d8898);
+}
+
+/* Subtle centered 3-dot industrial grip */
+.ws-splitter::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.85;
+  transition: opacity 120ms ease;
+}
+
+.ws-splitter-v::after {
+  box-shadow:
+    0 -5px 0 currentColor,
+    0 5px 0 currentColor;
+}
+
+.ws-splitter-h::after {
+  box-shadow:
+    -5px 0 0 currentColor,
+    5px 0 0 currentColor;
+}
+
+/* Hover, keyboard focus-visible, and active drag highlight */
+.ws-splitter:hover,
+.ws-splitter:focus-visible,
+.ws-splitter.ws-splitter-active {
+  background: var(--flow-cyan, #2d5991);
+  border-color: var(--flow-cyan-muted, #1d406b);
+  color: #ffffff;
+}
+
+.ws-splitter:hover::after,
+.ws-splitter:focus-visible::after,
+.ws-splitter.ws-splitter-active::after {
+  opacity: 1;
+}
+
+.ws-splitter:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.ws-splitter.ws-splitter-disabled,
+.ws-splitter[aria-disabled="true"] {
+  cursor: default;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+/* Global drag guards while actively splitting (toggled on document.body) */
+body.ws-splitting-col,
+body.ws-splitting-col * {
+  cursor: col-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+body.ws-splitting-row,
+body.ws-splitting-row * {
+  cursor: row-resize !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}

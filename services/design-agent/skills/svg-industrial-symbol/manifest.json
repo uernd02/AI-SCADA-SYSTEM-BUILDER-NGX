@@ -1,0 +1,8 @@
+{
+  "id": "svg-industrial-symbol",
+  "name": "ISA-101 2D SVG Symbol & Icon Artisan",
+  "version": "1.0.0",
+  "description": "Synthesizes sanitized, high-contrast ISA-101 2D industrial SVG symbols with semantic part IDs and port anchors.",
+  "triggers": ["svg", "2d", "symbol", "icon", "vector", "png", "graphic", "mimic"],
+  "required_tools": ["generate_svg_asset", "render_png_preview"]
+}

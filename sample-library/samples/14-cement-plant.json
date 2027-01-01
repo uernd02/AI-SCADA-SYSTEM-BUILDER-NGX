@@ -1,0 +1,319 @@
+{
+  "slug": "14-cement-plant",
+  "order": 14,
+  "title": "Integrated Cement Rotary Kiln & Preheater Calcination SCADA",
+  "sectorCategory": "Industrial",
+  "templateId": "ind-cement",
+  "variantId": null,
+  "isMultiSite": false,
+  "clientPrompt": "Build a 2D+3D Cement Plant SCADA covering raw meal kiln feed rate (t/h), 5-stage preheater cyclone temperatures, calciner coal feed, kiln main drive amps, ID fan current, and clinker free-lime f_CaO quality.",
+  "projectName": "Chhatak 5,000 TPD Rotary Kiln SCADA",
+  "clientName": "Meghna Cement Works",
+  "location": "Chhatak, Sunamganj",
+  "deploymentMode": "2d-3d",
+  "deploymentModesSupported": [
+    "2d-3d",
+    "2d-only"
+  ],
+  "replaySliceId": "cement-plant",
+  "companionSliceIds": [],
+  "dataClass": "PUBLIC FIELD REPLAY",
+  "sizing": {
+    "sites": 1,
+    "gateways": 3,
+    "plcOrRtu": 5,
+    "meters": 14,
+    "inverters": 0,
+    "equipment": 26,
+    "sensors": 42,
+    "targetTags": 860
+  },
+  "sites": [
+    {
+      "siteId": "site-14-cement-plant",
+      "siteName": "Chhatak 5,000 TPD Rotary Kiln SCADA",
+      "sectorType": "ind-cement",
+      "timezone": "Asia/Dhaka",
+      "replaySliceId": "cement-plant"
+    }
+  ],
+  "assetTree": [
+    {
+      "id": "ent-14-cement-plant",
+      "uid": "uid-ent-14-cement-plant",
+      "siteId": "site-14-cement-plant",
+      "parentId": null,
+      "nodeType": "ENTERPRISE",
+      "displayName": "Meghna Cement Works",
+      "children": [
+        {
+          "id": "site-14-cement-plant",
+          "uid": "uid-site-14-cement-plant",
+          "siteId": "site-14-cement-plant",
+          "parentId": "ent-14-cement-plant",
+          "nodeType": "SITE",
+          "displayName": "Chhatak 5,000 TPD Rotary Kiln SCADA",
+          "location": "Chhatak, Sunamganj",
+          "children": [
+            {
+              "id": "area-14-cement-plant",
+              "uid": "uid-area-14-cement-plant",
+              "siteId": "site-14-cement-plant",
+              "parentId": "site-14-cement-plant",
+              "nodeType": "AREA",
+              "displayName": "Preheater Tower, Calciner & Rotary Kiln",
+              "children": [
+                {
+                  "id": "gw-14-cement-plant-01",
+                  "uid": "uid-gw-14-cement-plant-01",
+                  "siteId": "site-14-cement-plant",
+                  "parentId": "area-14-cement-plant",
+                  "nodeType": "GATEWAY",
+                  "displayName": "Primary IoT Edge Gateway 01",
+                  "model": "NGX-Forlinx RK3568J Edge Gateway",
+                  "protocol": "OPC UA / Profibus DP / Modbus TCP"
+                },
+                {
+                  "id": "dev-14-cement-plant-primary-01",
+                  "uid": "uid-site-14-cement-plant-dev-14-cement-plant-primary-01",
+                  "siteId": "site-14-cement-plant",
+                  "parentId": "area-14-cement-plant",
+                  "nodeType": "DEVICE",
+                  "displayName": "Primary Process Instrument / Meter 01",
+                  "model": "ABB 800xA / Siemens PCS7 Kiln Controller",
+                  "protocol": "OPC UA / Profibus DP / Modbus TCP",
+                  "tagsCount": 172
+                },
+                {
+                  "id": "dev-14-cement-plant-aux-02",
+                  "uid": "uid-site-14-cement-plant-aux-02",
+                  "siteId": "site-14-cement-plant",
+                  "parentId": "area-14-cement-plant",
+                  "nodeType": "DEVICE",
+                  "displayName": "Secondary Field Controller 02",
+                  "model": "ABB 800xA / Siemens PCS7 Kiln Controller",
+                  "protocol": "OPC UA / Profibus DP / Modbus TCP",
+                  "tagsCount": 129
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "commDraft": {
+    "protocols": [
+      "OPC UA / Profibus DP / Modbus TCP"
+    ],
+    "pollIntervalMs": 1000,
+    "failoverMode": "Dual IoT Gateway Hot-Standby",
+    "templateReuse": {
+      "profileId": "prof-ind-cement",
+      "deviceModel": "ABB 800xA / Siemens PCS7 Kiln Controller",
+      "registerMapCount": 4,
+      "reusedAcrossDevices": 14
+    },
+    "perDeviceOverrides": [
+      {
+        "deviceUid": "uid-site-14-cement-plant-dev-14-cement-plant-primary-01",
+        "deviceId": "dev-14-cement-plant-primary-01",
+        "siteId": "site-14-cement-plant",
+        "hostOrAddress": "10.10.1.11",
+        "portOrBaud": 502,
+        "unitId": 1,
+        "pollIntervalMs": 1000,
+        "scalingOverride": null
+      },
+      {
+        "deviceUid": "uid-site-14-cement-plant-aux-02",
+        "deviceId": "dev-14-cement-plant-aux-02",
+        "siteId": "site-14-cement-plant",
+        "hostOrAddress": "10.10.1.12",
+        "portOrBaud": 502,
+        "unitId": 2,
+        "pollIntervalMs": 2000,
+        "scalingOverride": null
+      }
+    ]
+  },
+  "tagDictionaryPreview": [
+    {
+      "tagId": "tag-14-cement-plant-01",
+      "uid": "uid-tag-14-cement-plant-01",
+      "siteId": "site-14-cement-plant",
+      "deviceUid": "uid-site-14-cement-plant-dev-14-cement-plant-primary-01",
+      "tagName": "KILN_FEED_RATE_TH",
+      "address": "ns=2;s=KilnFeed",
+      "dataType": "FLOAT32",
+      "rawUnit": "t/h",
+      "unit": "t/h",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": "real-data/slices/cement-plant.json"
+    },
+    {
+      "tagId": "tag-14-cement-plant-02",
+      "uid": "uid-tag-14-cement-plant-02",
+      "siteId": "site-14-cement-plant",
+      "deviceUid": "uid-site-14-cement-plant-dev-14-cement-plant-primary-01",
+      "tagName": "KILN_DRIVE_AMPS",
+      "address": "41003",
+      "dataType": "FLOAT32",
+      "rawUnit": "A",
+      "unit": "A",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-14-cement-plant-03",
+      "uid": "uid-tag-14-cement-plant-03",
+      "siteId": "site-14-cement-plant",
+      "deviceUid": "uid-site-14-cement-plant-dev-14-cement-plant-primary-01",
+      "tagName": "PREHEATER_C4A_TEMP_C",
+      "address": "41005",
+      "dataType": "FLOAT32",
+      "rawUnit": "°C",
+      "unit": "°C",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    },
+    {
+      "tagId": "tag-14-cement-plant-04",
+      "uid": "uid-tag-14-cement-plant-04",
+      "siteId": "site-14-cement-plant",
+      "deviceUid": "uid-site-14-cement-plant-dev-14-cement-plant-primary-01",
+      "tagName": "CLINKER_FREE_LIME_PCT",
+      "address": "41007",
+      "dataType": "FLOAT32",
+      "rawUnit": "%",
+      "unit": "%",
+      "scaleFactor": 1,
+      "dataClass": "PUBLIC FIELD REPLAY",
+      "replayBinding": null
+    }
+  ],
+  "scene2d3dSpec": {
+    "mode2d": {
+      "canvasType": "Interactive P&ID / System Schematic",
+      "layers": [
+        "Background Grid",
+        "Process Piping / Busbars",
+        "Equipment Symbols",
+        "Live Value Badges",
+        "Alarm Annunciators"
+      ],
+      "theme": {
+        "healthy": "#16A34A",
+        "flow": "#06B6D4",
+        "criticalAlarm": "#DC2626"
+      }
+    },
+    "mode3d": {
+      "renderer": "Three.js PBR",
+      "scenePreset": "cement-rotary-kiln-preheater-tower",
+      "cameraDefault": [
+        28,
+        18,
+        28
+      ],
+      "cameraTarget": [
+        0,
+        2,
+        0
+      ],
+      "assetBindings": [
+        {
+          "nodeId": "dev-14-cement-plant-primary-01",
+          "meshName": "Primary_Equipment_01",
+          "bindTag": "KILN_FEED_RATE_TH"
+        }
+      ]
+    }
+  },
+  "alarmRules": [
+    {
+      "ruleId": "alm-14-cement-plant-01",
+      "tagName": "KILN_FEED_RATE_TH",
+      "severity": "CRITICAL",
+      "condition": "LT",
+      "threshold": 40,
+      "deadband": 0.5,
+      "delaySec": 2,
+      "colorHex": "#DC2626",
+      "message": "Kiln raw meal feed starvation interlock"
+    },
+    {
+      "ruleId": "alm-14-cement-plant-02",
+      "tagName": "PREHEATER_C4A_TEMP_C",
+      "severity": "HIGH",
+      "condition": "GT",
+      "threshold": 900,
+      "deadband": 0.5,
+      "delaySec": 10,
+      "colorHex": "#F59E0B",
+      "message": "Preheater cyclone C4A coating/over-temperature warning"
+    }
+  ],
+  "trendSpec": {
+    "defaultWindow": "48h",
+    "samplingIntervalSec": 60,
+    "penGroups": [
+      {
+        "groupName": "Primary Replay KPI",
+        "tags": [
+          "KILN_FEED_RATE_TH",
+          "KILN_DRIVE_AMPS",
+          "PREHEATER_C4A_TEMP_C"
+        ]
+      }
+    ]
+  },
+  "reportSpec": {
+    "scheduleCron": "0 6 * * *",
+    "timezone": "Asia/Dhaka",
+    "formats": [
+      "PDF",
+      "CSV"
+    ],
+    "kpis": [
+      "Total / Sum",
+      "Daily Average",
+      "Peak Max",
+      "Gap / Bad-Quality Count"
+    ]
+  },
+  "expectedResults": {
+    "sliceId": "cement-plant",
+    "count": 192,
+    "validCount": 192,
+    "gapCount": 0,
+    "duplicateCount": 0,
+    "outOfOrderCount": 0,
+    "counterResetCount": 0,
+    "sum": 12839.555712,
+    "min": 66.872686,
+    "max": 66.872686,
+    "avg": 66.872686,
+    "dailyTotal": 12839.555712,
+    "dailyTotalsByDateUtc": {
+      "2024-03-09": 12839.555712
+    },
+    "unit": "t/h",
+    "dataClass": "PUBLIC FIELD REPLAY",
+    "rawSha256": "9357a8eed5b15a6b4f37095f3512b209ae03821871f5f0e3a44ea09ec3630478",
+    "normalizedSha256": "fdafd755ebe2f085d6a0949e999c5db2be24d7cd62af3e8dac9ecea954d33830",
+    "provenance": {
+      "exactFile": "raw/cement_calcination_slice.csv",
+      "reuseTerms": "Boost Software License 1.0 (BSL-1.0) confirmed in raw/cement_license.txt. Note from raw/cement_readme.txt: associated article unpublished; keep BSL-1.0 notice & author attribution.",
+      "permissions": {
+        "datasetReference": true,
+        "downloadableTestFixture": true,
+        "customerDeliverablePack": true
+      },
+      "blocker": null
+    }
+  }
+}

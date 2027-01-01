@@ -1,0 +1,16 @@
+{
+  "id": "rbac-admin",
+  "name": "RBAC & Project Admin",
+  "shortLabel": "RBAC Admin",
+  "group": "Security",
+  "order": 90,
+  "defaultEnabled": true,
+  "version": "1.0.0",
+  "description": "Per-project and standalone runtime Role-Based Access Control (RBAC), authenticated sessions, role & user management, dynamic feature/device permissions, and login branding.",
+  "layers": {
+    "domain": "./domain.mjs",
+    "repository": "./repository.mjs",
+    "service": "./service.mjs",
+    "http": "./http.mjs"
+  }
+}

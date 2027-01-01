@@ -27,6 +27,23 @@ import {
 } from './domain.mjs';
 import { createRecipesRepository } from './repository.mjs';
 import { createRecipesHttpHandler } from './http.mjs';
+import { computeScaledRecipeValues } from './domain/scalingDomain.mjs';
+import { createHostAdapters } from './infrastructure/hostAdapters.mjs';
+import { createHandshakeRepository } from './infrastructure/handshakeRepository.mjs';
+import { createScalingUseCase } from './application/scalingUseCase.mjs';
+import { createCompareRecipesUseCase } from './application/compareRecipesUseCase.mjs';
+import { createBulkCsvUseCase } from './application/bulkCsvUseCase.mjs';
+import { createPlcHandshakeUseCase } from './application/plcHandshakeUseCase.mjs';
+import { createRollbackExecutionUseCase } from './application/rollbackExecutionUseCase.mjs';
+import {
+  INTERNAL_DEVICE_ID,
+  INTERNAL_DEVICE_LABEL,
+  coerceInternalTagWriteValue,
+} from './domain/internalTagDomain.mjs';
+import { validateNumberAssignment } from './domain/recipeNumberDomain.mjs';
+import { createInternalTagRepository } from './infrastructure/internalTagRepository.mjs';
+import { createRecipeMetaRepository } from './infrastructure/recipeMetaRepository.mjs';
+import { createInternalTagUseCase } from './application/internalTagUseCase.mjs';
 
 const MANIFEST = Object.freeze(
   JSON.parse(readFileSync(new URL('./manifest.json', import.meta.url), 'utf8'))
@@ -78,11 +95,137 @@ export function createModule({
   mode = 'builder',
   runtimeProjectId = null,
   modules = null,
+  isLeaderForProject = null,
+  isDeviceOwnedForProject = null,
+  getRedundancyPolicy = null,
 } = {}) {
   const repository = createRecipesRepository(runtimeDb);
+  const handshakeRepo = createHandshakeRepository(runtimeDb);
+  const internalTagRepo = createInternalTagRepository(runtimeDb);
+  const recipeMetaRepo = createRecipeMetaRepository(runtimeDb);
+  const rawPorts = createHostAdapters({
+    tagBus,
+    getProjectComm,
+    getProjectMeta,
+    entitlements,
+    modules,
+    isLeaderForProject,
+    isDeviceOwnedForProject,
+    getRedundancyPolicy,
+    featureId: FEATURE_ID,
+  });
+
+  // Wrap tagGateway & redundancy so <Internal tag> memory writes work seamlessly
+  // in downloadRecipe, rollbackExecutionUseCase, and standalone zero-PLC authoring.
+  async function writeResolvedTag({ projectId, mappingId, value, actor, source }) {
+    const mid = String(mappingId || '');
+    if (mid.startsWith('internal:')) {
+      const itId = mid.slice('internal:'.length);
+      const record = internalTagRepo.getById(projectId, itId);
+      if (!record) {
+        throw createHttpError(404, `Internal tag "${itId}" not found.`, { code: 'INTERNAL_TAG_NOT_FOUND' });
+      }
+      const check = coerceInternalTagWriteValue(value, record);
+      if (!check.ok) {
+        throw createHttpError(400, check.error, { code: 'INVALID_INTERNAL_TAG_VALUE' });
+      }
+      const updated = internalTagRepo.writeValue(projectId, record.id, check.value, actor || 'system', new Date().toISOString());
+      return { ok: true, actual: updated.currentValue, readback: updated.currentValue, verified: true, internal: true };
+    }
+    return rawPorts.tagGateway.writeTag({ projectId, mappingId, value, actor, source });
+  }
+
+  const ports = {
+    ...rawPorts,
+    tagGateway: {
+      ...rawPorts.tagGateway,
+      writeTag: writeResolvedTag,
+    },
+    redundancy: {
+      assertWriteAllowed(projectId, deviceId = null) {
+        if (deviceId === INTERNAL_DEVICE_ID) return { ok: true };
+        return rawPorts.redundancy.assertWriteAllowed(projectId, deviceId);
+      },
+    },
+  };
+
+  function enrichTemplateMeta(pid, tpl) {
+    if (!tpl) return null;
+    try {
+      const meta = recipeMetaRepo.ensureNumber(pid, 'template', '__project__', tpl.id, null, tpl.name || '');
+      return {
+        ...tpl,
+        templateNumber: meta?.numberVal ?? null,
+        displayName: meta?.displayName || tpl.name || '',
+      };
+    } catch {
+      return { ...tpl, templateNumber: null, displayName: tpl.name || '' };
+    }
+  }
+
+  function enrichTemplatesMeta(pid, list) {
+    return Array.isArray(list) ? list.map((t) => enrichTemplateMeta(pid, t)) : [];
+  }
+
+  function enrichRecipeMeta(pid, rec) {
+    if (!rec) return null;
+    try {
+      const meta = recipeMetaRepo.ensureNumber(pid, 'recipe', rec.templateId, rec.id, null, rec.name || '');
+      return {
+        ...rec,
+        recordNumber: meta?.numberVal ?? null,
+      };
+    } catch {
+      return { ...rec, recordNumber: null };
+    }
+  }
+
+  function enrichRecipesMeta(pid, list) {
+    return Array.isArray(list) ? list.map((r) => enrichRecipeMeta(pid, r)) : [];
+  }
+
+  function parseOptionalNumberOrThrow(rawVal, label) {
+    const check = validateNumberAssignment(rawVal);
+    if (!check.ok) {
+      throw createHttpError(400, `${label}: ${check.error}`, { code: 'INVALID_NUMBER' });
+    }
+    return check.value;
+  }
 
   // Per-(projectId:templateId) in-memory concurrency lock to prevent concurrent PLC downloads.
   const activeDownloads = new Map();
+
+  function acquireDownloadLock(pid, templateId, meta = {}) {
+    const lockKey = `${pid}:${templateId}`;
+    if (activeDownloads.has(lockKey)) {
+      throw createHttpError(
+        409,
+        `A recipe download is already in progress for template "${meta.templateName || templateId}".`,
+        { code: 'DOWNLOAD_IN_PROGRESS', templateId }
+      );
+    }
+    activeDownloads.set(lockKey, {
+      recipeId: meta.recipeId || null,
+      actor: meta.actor || 'system',
+      startedAt: new Date().toISOString(),
+    });
+    return () => {
+      activeDownloads.delete(lockKey);
+    };
+  }
+
+  function assertDeviceAccess(auth, deviceId) {
+    if (!auth || typeof auth.deviceFilter !== 'function') return;
+    const cleanDev = String(deviceId || '').trim();
+    if (cleanDev === INTERNAL_DEVICE_ID) return;
+    if (!cleanDev || !auth.deviceFilter(cleanDev)) {
+      throw createHttpError(
+        403,
+        `Access denied: device "${cleanDev || 'unknown'}" is not assigned to your account.`,
+        { code: 'DEVICE_FORBIDDEN', deviceId: cleanDev }
+      );
+    }
+  }
 
   function resolveProjectId(rawProjectId) {
     const candidate = String(rawProjectId || '').trim();
@@ -352,6 +495,34 @@ export function createModule({
       });
     }
 
+    // Merge WinCC-style <Internal tag> memory tags so authoring/testing works even with zero PLC devices.
+    const internalTagsList = internalTagRepo.listByProject(pid);
+    for (let i = 0; i < internalTagsList.length; i++) {
+      const it = internalTagsList[i];
+      if (!it || !it.tagName || allTagMap.has(it.tagName)) continue;
+      allTagMap.set(it.tagName, {
+        mappingId: `internal:${it.id}`,
+        tag: it.tagName,
+        deviceId: INTERNAL_DEVICE_ID,
+        deviceName: INTERNAL_DEVICE_LABEL,
+        deviceState: 'connected',
+        protocol: 'internal',
+        addressDisplay: '<Internal tag>',
+        dataType: it.dataType,
+        unit: it.unit || '',
+        access: 'read-write',
+        enabled: true,
+        writeEnabled: true,
+        isInternal: true,
+        internalTagId: it.id,
+        writeMin: it.minValue,
+        writeMax: it.maxValue,
+        value: it.currentValue,
+        quality: 'GOOD',
+        timestampMs: Date.parse(it.updatedAt) || Date.now(),
+      });
+    }
+
     const allTags = [...allTagMap.values()].sort((a, b) =>
       a.deviceName.localeCompare(b.deviceName, undefined, { numeric: true, sensitivity: 'base' }) ||
       a.tag.localeCompare(b.tag, undefined, { numeric: true, sensitivity: 'base' })
@@ -363,16 +534,23 @@ export function createModule({
     const enforced = isEntitlementEnforced(pid);
     // Compute raw entitledTagSet independently from writability so non-writable/removed tags
     // are never misclassified as 403 TAG_NOT_ENTITLED instead of 409 TAG_NOT_WRITABLE.
+    // <Internal tag> entries are local memory tags and are always entitled for Recipes.
     let entitledTagSet;
     if (!entitlements || !enforced) {
       entitledTagSet = new Set(allTags.map((t) => t.tag));
     } else if (typeof entitlements.isTagEnabled === 'function') {
       entitledTagSet = new Set(
-        allTags.filter((t) => entitlements.isTagEnabled(pid, FEATURE_ID, t.tag) === true).map((t) => t.tag)
+        allTags
+          .filter((t) => t.isInternal === true || entitlements.isTagEnabled(pid, FEATURE_ID, t.tag) === true)
+          .map((t) => t.tag)
       );
     } else if (typeof entitlements.filterTagsForFeature === 'function') {
-      const entitledAll = entitlements.filterTagsForFeature(pid, FEATURE_ID, allTags, (t) => t?.tag);
-      entitledTagSet = new Set(entitledAll.map((t) => t.tag));
+      const physical = allTags.filter((t) => !t.isInternal);
+      const entitledPhysical = entitlements.filterTagsForFeature(pid, FEATURE_ID, physical, (t) => t?.tag);
+      entitledTagSet = new Set([
+        ...entitledPhysical.map((t) => t.tag),
+        ...allTags.filter((t) => t.isInternal).map((t) => t.tag),
+      ]);
     } else {
       entitledTagSet = new Set(allTags.map((t) => t.tag));
     }
@@ -407,7 +585,7 @@ export function createModule({
     for (let i = 0; i < params.length; i++) {
       const tagName = params[i]?.tagName;
       if (!tagName) continue;
-      if (!ctx.entitlementsEnforced || isTagEntitled(ctx.pid, tagName)) {
+      if (ctx.allTagMap.get(tagName)?.isInternal === true || !ctx.entitlementsEnforced || isTagEntitled(ctx.pid, tagName)) {
         set.add(tagName);
       } else {
         set.delete(tagName);
@@ -421,6 +599,7 @@ export function createModule({
     for (let i = 0; i < rawParameters.length; i++) {
       const tagName = String(rawParameters[i]?.tagName ?? rawParameters[i]?.tag ?? '').trim();
       if (!tagName) continue;
+      if (ctx.rawWritableMap.get(tagName)?.isInternal === true) continue;
       // Only raise 403 TAG_NOT_ENTITLED when the tag is actually a registered writable tag;
       // missing or read-only tags are handled by template validation as invalid/not writable.
       if (ctx.rawWritableMap.has(tagName) && !isTagEntitled(ctx.pid, tagName)) {
@@ -445,7 +624,7 @@ export function createModule({
           { code: 'TAG_NOT_WRITABLE', tagName: pTag }
         );
       }
-      if (ctx.entitlementsEnforced && !isTagEntitled(ctx.pid, pTag)) {
+      if (rawTag.isInternal !== true && ctx.entitlementsEnforced && !isTagEntitled(ctx.pid, pTag)) {
         throw createHttpError(
           403,
           `Tag "${pTag}" is disabled for Recipes by project entitlement.`,
@@ -580,7 +759,7 @@ export function createModule({
     requirePermission(auth, 'read');
     const pid = requireProjectId(projectId);
     const { limit, offset } = normalizeOptionalPagination(options);
-    const templates = repository.listTemplates(pid, { limit, offset });
+    const templates = enrichTemplatesMeta(pid, repository.listTemplates(pid, { limit, offset }));
     return {
       ok: true,
       projectId: pid,
@@ -596,7 +775,7 @@ export function createModule({
     if (!template) {
       throw createHttpError(404, `Recipe template "${tid}" not found.`, { code: 'TEMPLATE_NOT_FOUND' });
     }
-    return { ok: true, template };
+    return { ok: true, template: enrichTemplateMeta(pid, template) };
   }
 
   async function createTemplate(payload, auth = {}) {
@@ -621,19 +800,30 @@ export function createModule({
     const nowIso = new Date().toISOString();
     const id = randomUUID();
     const norm = validation.normalized;
+    const preferredTplNum = parseOptionalNumberOrThrow(payload.templateNumber, 'templateNumber');
+    const displayName = typeof payload.displayName === 'string' && payload.displayName.trim()
+      ? payload.displayName.trim().slice(0, 120)
+      : norm.name;
 
     let created;
     try {
-      created = repository.createTemplate({
-        id,
-        projectId: pid,
-        ...norm,
-        createdBy: actor,
-        updatedBy: actor,
-        createdAt: nowIso,
-        updatedAt: nowIso,
+      created = runtimeDb.runInTx(() => {
+        const tpl = repository.createTemplate({
+          id,
+          projectId: pid,
+          ...norm,
+          createdBy: actor,
+          updatedBy: actor,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        });
+        const meta = recipeMetaRepo.ensureNumber(pid, 'template', '__project__', tpl.id, preferredTplNum, displayName);
+        return { ...tpl, templateNumber: meta.numberVal, displayName: meta.displayName || tpl.name };
       });
     } catch (err) {
+      if (err?.code === 'NUMBER_CONFLICT') {
+        throw createHttpError(409, err.message, { code: 'NUMBER_CONFLICT' });
+      }
       if (isUniqueConstraintError(err)) {
         throw createHttpError(
           409,
@@ -720,6 +910,13 @@ export function createModule({
       }
     }
 
+    const preferredTplNum = payload.templateNumber !== undefined
+      ? parseOptionalNumberOrThrow(payload.templateNumber, 'templateNumber')
+      : undefined;
+    const displayName = payload.displayName !== undefined
+      ? String(payload.displayName || '').trim().slice(0, 120)
+      : undefined;
+
     let updated;
     try {
       updated = repository.updateTemplate(pid, tid, {
@@ -727,7 +924,16 @@ export function createModule({
         updatedBy: actor,
         updatedAt: nowIso,
       });
+      if (preferredTplNum !== undefined && preferredTplNum !== null) {
+        const meta = recipeMetaRepo.setNumber(pid, 'template', '__project__', tid, preferredTplNum, displayName ?? norm.name);
+        updated = { ...updated, templateNumber: meta.numberVal, displayName: meta.displayName || updated.name };
+      } else {
+        updated = enrichTemplateMeta(pid, updated);
+      }
     } catch (err) {
+      if (err?.code === 'NUMBER_CONFLICT') {
+        throw createHttpError(409, err.message, { code: 'NUMBER_CONFLICT' });
+      }
       if (isUniqueConstraintError(err)) {
         throw createHttpError(
           409,
@@ -764,6 +970,9 @@ export function createModule({
     assertNotDownloading(pid, tid, 'delete template');
 
     const deleted = repository.deleteTemplate(pid, tid);
+    if (deleted) {
+      recipeMetaRepo.removeEntity('template', tid);
+    }
 
     emitAudit(pid, {
       category: 'CONFIG',
@@ -784,13 +993,16 @@ export function createModule({
     requirePermission(auth, 'read');
     const pid = requireProjectId(projectId);
     const { limit, offset } = normalizeOptionalPagination(filters);
-    const recipes = repository.listRecipes(pid, {
-      templateId: filters?.templateId || '',
-      status: filters?.status || '',
-      search: filters?.search || '',
-      limit,
-      offset,
-    });
+    const recipes = enrichRecipesMeta(
+      pid,
+      repository.listRecipes(pid, {
+        templateId: filters?.templateId || '',
+        status: filters?.status || '',
+        search: filters?.search || '',
+        limit,
+        offset,
+      })
+    );
     return {
       ok: true,
       projectId: pid,
@@ -807,7 +1019,11 @@ export function createModule({
       throw createHttpError(404, `Recipe "${rid}" not found.`, { code: 'RECIPE_NOT_FOUND' });
     }
     const template = repository.getTemplate(pid, recipe.templateId);
-    return { ok: true, recipe, template };
+    return {
+      ok: true,
+      recipe: enrichRecipeMeta(pid, recipe),
+      template: enrichTemplateMeta(pid, template),
+    };
   }
 
   async function createRecipe(payload, auth = {}) {
@@ -841,29 +1057,37 @@ export function createModule({
     const norm = validation.normalized;
     const nowIso = new Date().toISOString();
     const id = randomUUID();
+    const preferredRecNum = parseOptionalNumberOrThrow(payload.recordNumber, 'recordNumber');
 
     let created;
     try {
-      created = repository.createRecipe({
-        id,
-        projectId: pid,
-        templateId: template.id,
-        name: norm.name,
-        code: norm.code,
-        autoVersion: true,
-        status: 'DRAFT',
-        description: norm.description,
-        notes: norm.notes,
-        parentRecipeId: null,
-        createdBy: actor,
-        updatedBy: actor,
-        approvedBy: null,
-        approvedAt: null,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-        values: norm.values,
+      created = runtimeDb.runInTx(() => {
+        const rec = repository.createRecipe({
+          id,
+          projectId: pid,
+          templateId: template.id,
+          name: norm.name,
+          code: norm.code,
+          autoVersion: true,
+          status: 'DRAFT',
+          description: norm.description,
+          notes: norm.notes,
+          parentRecipeId: null,
+          createdBy: actor,
+          updatedBy: actor,
+          approvedBy: null,
+          approvedAt: null,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          values: norm.values,
+        });
+        const meta = recipeMetaRepo.ensureNumber(pid, 'recipe', template.id, rec.id, preferredRecNum, rec.name);
+        return { ...rec, recordNumber: meta.numberVal };
       });
     } catch (err) {
+      if (err?.code === 'NUMBER_CONFLICT') {
+        throw createHttpError(409, err.message, { code: 'NUMBER_CONFLICT' });
+      }
       if (isUniqueConstraintError(err)) {
         throw createHttpError(409, `Recipe "${norm.name}" version conflict.`, { code: 'RECIPE_VERSION_CONFLICT' });
       }
@@ -935,6 +1159,10 @@ export function createModule({
     const norm = validation.normalized;
     const nowIso = new Date().toISOString();
 
+    const preferredRecNum = payload.recordNumber !== undefined
+      ? parseOptionalNumberOrThrow(payload.recordNumber, 'recordNumber')
+      : undefined;
+
     let updated;
     try {
       updated = repository.updateRecipe(pid, rid, {
@@ -942,7 +1170,16 @@ export function createModule({
         updatedBy: actor,
         updatedAt: nowIso,
       });
+      if (preferredRecNum !== undefined && preferredRecNum !== null) {
+        const meta = recipeMetaRepo.setNumber(pid, 'recipe', existing.templateId, rid, preferredRecNum, norm.name);
+        updated = { ...updated, recordNumber: meta.numberVal };
+      } else {
+        updated = enrichRecipeMeta(pid, updated);
+      }
     } catch (err) {
+      if (err?.code === 'NUMBER_CONFLICT') {
+        throw createHttpError(409, err.message, { code: 'NUMBER_CONFLICT' });
+      }
       if (isUniqueConstraintError(err)) {
         throw createHttpError(
           409,
@@ -1007,28 +1244,37 @@ export function createModule({
     const norm = validation.normalized;
     const nowIso = new Date().toISOString();
 
+    const preferredRecNum = parseOptionalNumberOrThrow(payload.recordNumber, 'recordNumber');
+
     let cloned;
     try {
-      cloned = repository.createRecipe({
-        id: randomUUID(),
-        projectId: pid,
-        templateId: template.id,
-        name: norm.name,
-        code: norm.code,
-        autoVersion: true,
-        status: 'DRAFT',
-        description: norm.description,
-        notes: norm.notes,
-        parentRecipeId: source.id,
-        createdBy: actor,
-        updatedBy: actor,
-        approvedBy: null,
-        approvedAt: null,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-        values: norm.values,
+      cloned = runtimeDb.runInTx(() => {
+        const rec = repository.createRecipe({
+          id: randomUUID(),
+          projectId: pid,
+          templateId: template.id,
+          name: norm.name,
+          code: norm.code,
+          autoVersion: true,
+          status: 'DRAFT',
+          description: norm.description,
+          notes: norm.notes,
+          parentRecipeId: source.id,
+          createdBy: actor,
+          updatedBy: actor,
+          approvedBy: null,
+          approvedAt: null,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          values: norm.values,
+        });
+        const meta = recipeMetaRepo.ensureNumber(pid, 'recipe', template.id, rec.id, preferredRecNum, rec.name);
+        return { ...rec, recordNumber: meta.numberVal };
       });
     } catch (err) {
+      if (err?.code === 'NUMBER_CONFLICT') {
+        throw createHttpError(409, err.message, { code: 'NUMBER_CONFLICT' });
+      }
       if (isUniqueConstraintError(err)) {
         throw createHttpError(409, `Recipe "${norm.name}" version conflict.`, { code: 'RECIPE_VERSION_CONFLICT' });
       }
@@ -1101,13 +1347,16 @@ export function createModule({
     }
 
     const nowIso = new Date().toISOString();
-    const updated = repository.updateRecipeStatus(pid, rid, {
-      status: 'APPROVED',
-      approvedBy: actor,
-      approvedAt: nowIso,
-      updatedBy: actor,
-      updatedAt: nowIso,
-    });
+    const updated = enrichRecipeMeta(
+      pid,
+      repository.updateRecipeStatus(pid, rid, {
+        status: 'APPROVED',
+        approvedBy: actor,
+        approvedAt: nowIso,
+        updatedBy: actor,
+        updatedAt: nowIso,
+      })
+    );
 
     emitAudit(pid, {
       category: 'CONFIG',
@@ -1175,6 +1424,9 @@ export function createModule({
     assertNotDownloading(pid, existing.templateId, 'delete recipe');
 
     const deleted = repository.deleteRecipe(pid, rid);
+    if (deleted) {
+      recipeMetaRepo.removeEntity('recipe', rid);
+    }
 
     emitAudit(pid, {
       category: 'CONFIG',
@@ -1324,7 +1576,7 @@ export function createModule({
       metadata: { recipeId: created.id, templateId: template.id, version: created.version, role },
     });
 
-    return { ok: true, recipe: created };
+    return { ok: true, recipe: enrichRecipeMeta(pid, created) };
   }
 
   // --- Preview, Download (PLC Write), and Upload (PLC Read) ---
@@ -1385,20 +1637,15 @@ export function createModule({
       throw createHttpError(404, `Recipe template "${recipe.templateId}" not found.`, { code: 'TEMPLATE_NOT_FOUND' });
     }
 
-    const lockKey = `${pid}:${template.id}`;
-    if (activeDownloads.has(lockKey)) {
-      throw createHttpError(
-        409,
-        `A recipe download is already in progress for template "${template.name}".`,
-        { code: 'DOWNLOAD_IN_PROGRESS', templateId: template.id }
-      );
-    }
+    const releaseLock = acquireDownloadLock(pid, template.id, {
+      recipeId: recipe.id,
+      actor,
+      templateName: template.name,
+    });
 
     const startedMs = Date.now();
     const startedAt = new Date(startedMs).toISOString();
     const batchCode = String(payload.batchCode || '').trim().slice(0, 64);
-
-    activeDownloads.set(lockKey, { recipeId: recipe.id, actor, startedAt });
 
     try {
       const [ctx, alarmCheck] = await Promise.all([
@@ -1406,9 +1653,65 @@ export function createModule({
         getCriticalAlarmCount(pid),
       ]);
 
+      // Enforce device-scoped RBAC if caller is restricted to assigned devices
+      for (let i = 0; i < template.parameters.length; i++) {
+        const live = ctx.allTagMap.get(template.parameters[i].tagName);
+        if (live?.deviceId) {
+          assertDeviceAccess(auth, live.deviceId);
+        }
+      }
+
+      // Optional WinCC batch/formula scaling applied atomically before safety checks & PLC writes
+      let effectiveRecipe = recipe;
+      let scalingSummary = null;
+      if (payload.scaling && typeof payload.scaling === 'object') {
+        const scaled = computeScaledRecipeValues({
+          template,
+          recipe,
+          scaling: payload.scaling,
+          writableTagMap: ctx.writableTagMap,
+        });
+        if (!scaled.ok) {
+          throw createHttpError(
+            400,
+            `Batch scaling failed: ${scaled.errors.join(' ')}`,
+            { code: 'INVALID_SCALING', errors: scaled.errors, scaling: scaled }
+          );
+        }
+        effectiveRecipe = {
+          ...recipe,
+          values: scaled.values,
+          valuesMap: Object.fromEntries(scaled.values.map((v) => [v.paramKey, v.value])),
+        };
+        scalingSummary = {
+          baseBatchSize: scaled.baseBatchSize,
+          targetBatchSize: scaled.targetBatchSize,
+          scaleFactor: scaled.scaleFactor,
+          scaledParamCount: scaled.items.filter((it) => it.scaled).length,
+        };
+      }
+
+      // Enforce HA redundancy write leadership/ownership fencing before any PLC write
+      const checkedDevices = new Set();
+      for (let i = 0; i < template.parameters.length; i++) {
+        const live = ctx.allTagMap.get(template.parameters[i].tagName);
+        const devId = live?.deviceId || null;
+        const devKey = devId || '__leader__';
+        if (checkedDevices.has(devKey)) continue;
+        checkedDevices.add(devKey);
+        const fence = ports.redundancy.assertWriteAllowed(pid, devId);
+        if (fence && fence.ok === false) {
+          throw createHttpError(409, fence.error, {
+            code: fence.code || 'REDUNDANCY_WRITE_FENCED',
+            ownerNodeId: fence.ownerNodeId,
+            ownerBaseUrl: fence.ownerBaseUrl,
+          });
+        }
+      }
+
       const check = evaluateInterlocks({
         template,
-        recipe,
+        recipe: effectiveRecipe,
         liveTagMap: ctx.allTagMap,
         alarmCheck,
         entitledTagSet: buildEntitledTagSetForTemplate(ctx, template),
@@ -1422,13 +1725,14 @@ export function createModule({
         interlockLive: template.interlockTag ? (ctx.allTagMap.get(template.interlockTag) || null) : null,
         blockers: check.blockers,
         warnings: check.warnings,
+        ...(scalingSummary ? { scaling: scalingSummary } : {}),
       };
 
       const valueByKey = new Map();
       const valueByTag = new Map();
-      for (let i = 0; i < recipe.values.length; i++) {
-        valueByKey.set(recipe.values[i].paramKey, recipe.values[i].value);
-        valueByTag.set(recipe.values[i].tagName, recipe.values[i].value);
+      for (let i = 0; i < effectiveRecipe.values.length; i++) {
+        valueByKey.set(effectiveRecipe.values[i].paramKey, effectiveRecipe.values[i].value);
+        valueByTag.set(effectiveRecipe.values[i].tagName, effectiveRecipe.values[i].value);
       }
 
       if (!check.allowed) {
@@ -1600,11 +1904,12 @@ export function createModule({
         const mappingId = liveTag?.mappingId || param.mappingId || param.tagName;
 
         try {
-          if (!tagBus || typeof tagBus.writeTag !== 'function') {
+          const isInternalTag = liveTag?.isInternal === true || String(mappingId).startsWith('internal:');
+          if (!isInternalTag && (!tagBus || typeof tagBus.writeTag !== 'function')) {
             throw new Error('Live tagBus.writeTag interface is unavailable.');
           }
 
-          const writeRes = await tagBus.writeTag({
+          const writeRes = await writeResolvedTag({
             projectId: pid,
             mappingId,
             value: targetValue,
@@ -1711,12 +2016,35 @@ export function createModule({
       }
 
       const totalSteps = template.parameters.length;
-      const finalStatus =
+      let finalStatus =
         failedSteps === 0 && verifiedSteps === totalSteps
           ? 'VERIFIED'
           : verifiedSteps > 0
             ? 'PARTIAL'
             : 'FAILED';
+
+      let finalBlockedReason = abortedByInterlock ? midDownloadBlockedReason : '';
+
+      // WinCC-style PLC Coordination / Handshake after all parameter writes verify
+      let handshakeOutcome = null;
+      if (finalStatus === 'VERIFIED' && !abortedByInterlock) {
+        const enrichedRecForHs = enrichRecipeMeta(pid, recipe);
+        handshakeOutcome = await plcHandshakeUseCase.executePlcHandshake({
+          projectId: pid,
+          template,
+          recipe: enrichedRecForHs,
+          dataRecordNumber: payload.dataRecordNumber ?? enrichedRecForHs?.recordNumber ?? recipe.version,
+          actor,
+          ctx,
+        });
+        if (handshakeOutcome?.enabled) {
+          interlockSnapshot.handshake = handshakeOutcome;
+          if (!handshakeOutcome.ok) {
+            finalStatus = 'PARTIAL';
+            finalBlockedReason = `[PLC_HANDSHAKE_${handshakeOutcome.state || 'FAILED'}] ${handshakeOutcome.reason || 'PLC handshake did not acknowledge.'}`;
+          }
+        }
+      }
 
       const finishedMs = Date.now();
       const finishedAt = new Date(finishedMs).toISOString();
@@ -1739,7 +2067,7 @@ export function createModule({
           totalSteps,
           verifiedSteps,
           failedSteps,
-          blockedReason: abortedByInterlock ? midDownloadBlockedReason : '',
+          blockedReason: finalBlockedReason,
           interlockSnapshot,
           startedAt,
           finishedAt,
@@ -1755,7 +2083,7 @@ export function createModule({
         severity: finalStatus === 'VERIFIED' ? 'INFO' : 'ERROR',
         actor,
         target: recipe.name,
-        detail: `Recipe "${recipe.name}" v${recipe.version} download ${finalStatus} (${verifiedSteps}/${totalSteps} verified)${batchCode ? ` [Batch: ${batchCode}]` : ''}`,
+        detail: `Recipe "${recipe.name}" v${recipe.version} download ${finalStatus} (${verifiedSteps}/${totalSteps} verified)${batchCode ? ` [Batch: ${batchCode}]` : ''}${handshakeOutcome?.enabled ? ` [Handshake: ${handshakeOutcome.state}]` : ''}`,
         metadata: {
           executionId: execution.id,
           templateId: template.id,
@@ -1767,6 +2095,8 @@ export function createModule({
           failedSteps,
           totalSteps,
           activeUpdated: markActive,
+          ...(scalingSummary ? { scaling: scalingSummary } : {}),
+          ...(handshakeOutcome?.enabled ? { handshake: handshakeOutcome } : {}),
         },
       });
 
@@ -1774,9 +2104,10 @@ export function createModule({
         ok: true,
         execution,
         activeUpdated: markActive,
+        ...(handshakeOutcome?.enabled ? { handshake: handshakeOutcome } : {}),
       };
     } finally {
-      activeDownloads.delete(lockKey);
+      releaseLock();
     }
   }
 
@@ -1799,6 +2130,13 @@ export function createModule({
 
     assertNotDownloading(pid, tid, 'upload from PLC');
     assertTemplateTagsEntitledAndWritable(ctx, template);
+
+    for (let i = 0; i < template.parameters.length; i++) {
+      const live = ctx.allTagMap.get(template.parameters[i].tagName);
+      if (live?.deviceId) {
+        assertDeviceAccess(auth, live.deviceId);
+      }
+    }
 
     const capturedValues = [];
     const writeOnlyTags = [];
@@ -1961,7 +2299,7 @@ export function createModule({
         },
         uploadSteps
       );
-      createdRecipe = persisted.recipe;
+      createdRecipe = enrichRecipeMeta(pid, persisted.recipe);
       execution = persisted.execution;
     } catch (err) {
       if (isUniqueConstraintError(err)) {
@@ -2072,6 +2410,58 @@ export function createModule({
     return { html, total, count: items.length, truncated };
   }
 
+  // Wire Clean-Layer Application Use-Cases via explicit injected helpers & ports
+  const useCaseHelpers = {
+    createError: createHttpError,
+    randomId: randomUUID,
+    runInTx: (fn) => runtimeDb.runInTx(fn),
+    requirePermission,
+    requireProjectId,
+    guardPayloadInput,
+    collectTagsContext,
+    assertNotDownloading,
+    assertTemplateTagsEntitledAndWritable,
+    assertDeviceAccess,
+    acquireDownloadLock,
+  };
+
+  const scalingUseCase = createScalingUseCase({
+    repository,
+    ports,
+    helpers: useCaseHelpers,
+  });
+
+  const compareRecipesUseCase = createCompareRecipesUseCase({
+    repository,
+    helpers: useCaseHelpers,
+  });
+
+  const bulkCsvUseCase = createBulkCsvUseCase({
+    repository,
+    ports,
+    helpers: useCaseHelpers,
+  });
+
+  const plcHandshakeUseCase = createPlcHandshakeUseCase({
+    repository,
+    handshakeRepo,
+    ports,
+    helpers: useCaseHelpers,
+  });
+
+  const rollbackExecutionUseCase = createRollbackExecutionUseCase({
+    repository,
+    ports,
+    helpers: useCaseHelpers,
+  });
+
+  const internalTagUseCase = createInternalTagUseCase({
+    repository,
+    internalTagRepo,
+    ports,
+    helpers: useCaseHelpers,
+  });
+
   const serviceApi = {
     resolveProjectId,
     getTagsContext,
@@ -2098,6 +2488,20 @@ export function createModule({
     getExecution,
     exportExecutionsCsv,
     exportExecutionsHtml,
+    // WinCC Professional + Clean-Layer extension use-cases
+    previewScale: scalingUseCase.previewScale,
+    saveScaledRecipe: scalingUseCase.saveScaledRecipe,
+    compareRecipes: compareRecipesUseCase.compareRecipes,
+    exportTemplateRecordsCsv: bulkCsvUseCase.exportTemplateRecordsCsv,
+    importTemplateRecordsCsv: bulkCsvUseCase.importTemplateRecordsCsv,
+    getHandshakeConfig: plcHandshakeUseCase.getHandshakeConfig,
+    saveHandshakeConfig: plcHandshakeUseCase.saveHandshakeConfig,
+    rollbackExecution: rollbackExecutionUseCase.rollbackExecution,
+    listInternalTags: internalTagUseCase.listInternalTags,
+    createInternalTag: internalTagUseCase.createInternalTag,
+    updateInternalTag: internalTagUseCase.updateInternalTag,
+    writeInternalTagValue: internalTagUseCase.writeInternalTagValue,
+    deleteInternalTag: internalTagUseCase.deleteInternalTag,
   };
 
   const handleHttp = createRecipesHttpHandler(serviceApi);

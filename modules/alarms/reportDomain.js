@@ -5,6 +5,23 @@ export const REPORT_FORMATS = Object.freeze(['csv', 'xlsx', 'pdf']);
 export const MAX_REPORT_TITLE_LENGTH = 140;
 
 const VALID_SEVERITIES = Object.freeze(new Set(['critical', 'high', 'medium', 'low']));
+const VALID_ALARM_TYPES = Object.freeze(new Set(['discrete', 'analog', 'system', 'diagnostic']));
+
+function normalizeAlarmTypeFilter(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (!s || s === 'all') return '';
+  if (s === 'digital' || s === 'bit' || s === 'bool' || s === 'boolean') return 'discrete';
+  if (s === 'numeric' || s === 'limit') return 'analog';
+  if (s === 'sys') return 'system';
+  if (s === 'diag' || s === 'diagnostics') return 'diagnostic';
+  return VALID_ALARM_TYPES.has(s) ? s : '';
+}
+
+function normalizeAlarmClassFilter(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (!s || s === 'all') return '';
+  return s;
+}
 
 /**
  * Parse a query/filter list parameter (array or comma-separated string).
@@ -215,7 +232,12 @@ export function normalizeHistoryFilterInput(raw = {}) {
   }
 
   const state = String(src.state ?? '').trim().toLowerCase() || 'history';
-  const severity = normalizeSeverityFilter(src.severity);
+  const rawPriority = (src.priority !== undefined && src.priority !== null && String(src.priority).trim() !== '')
+    ? src.priority
+    : src.severity;
+  const severity = normalizeSeverityFilter(rawPriority);
+  const alarmType = normalizeAlarmTypeFilter(src.alarmType ?? src.alarm_type ?? src.type);
+  const alarmClass = normalizeAlarmClassFilter(src.alarmClass ?? src.alarm_class ?? src.classId);
   const q = String(src.q ?? '').trim();
   const deviceIds = parseListParam(rawDevices);
   const tags = parseListParam(rawTags);
@@ -225,6 +247,8 @@ export function normalizeHistoryFilterInput(raw = {}) {
     filter: {
       state,
       severity,
+      alarmType,
+      alarmClass,
       q,
       deviceIds,
       tags,
@@ -284,6 +308,9 @@ export function generateAutoReportTitle({
   fromMs = null,
   toMs = null,
   severity = '',
+  priority = '',
+  alarmType = '',
+  alarmClass = '',
   state = 'history',
 } = {}) {
   const cleanState = String(state ?? 'history').trim().toLowerCase();
@@ -311,9 +338,19 @@ export function generateAutoReportTitle({
     parts.push(`${tagList.length} Tags`);
   }
 
-  const cleanSeverity = normalizeSeverityFilter(severity);
+  const cleanSeverity = normalizeSeverityFilter(priority || severity);
   if (cleanSeverity) {
     parts.push(cleanSeverity.toUpperCase());
+  }
+
+  const cleanType = normalizeAlarmTypeFilter(alarmType);
+  if (cleanType) {
+    parts.push(cleanType.charAt(0).toUpperCase() + cleanType.slice(1));
+  }
+
+  const cleanClass = normalizeAlarmClassFilter(alarmClass);
+  if (cleanClass) {
+    parts.push(cleanClass.replace(/^custom_/, '').replace(/_/g, ' ').toUpperCase());
   }
 
   const parsedFrom = parseTimestampMs(fromMs);

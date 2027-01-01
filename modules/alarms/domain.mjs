@@ -252,14 +252,14 @@ export function validateAlarmRuleInput(rawInput, projectMappings = [], options =
     errors.push('On-delay (delaySeconds) must be a non-negative finite number.');
   }
 
-  const severity = normalizeSeverity(rawInput.severity ?? rawInput.priority ?? 'high');
+  const severity = normalizeSeverity(rawInput.priority ?? rawInput.severity ?? 'high');
   const rawAck = rawInput.acknowledgeRequired ?? rawInput.acknowledge_required;
   const acknowledgeRequired = rawAck === undefined ? true : Boolean(rawAck);
 
   const enabled = rawInput.enabled === undefined ? Boolean(defaultEnabled) : Boolean(rawInput.enabled);
 
-  const rawName = String(rawInput.name ?? rawInput.message ?? '').trim();
-  const name = rawName || (tagName && operator ? `${tagName} ${operator} ${String(threshold ?? '')}`.trim() : 'Alarm Rule');
+  const rawName = String(rawInput.alarmName ?? rawInput.name ?? rawInput.message ?? '').trim();
+  const name = rawName || (tagName && operator ? `${tagName} ${operator} ${String(threshold ?? '')}`.trim() : 'Alarm');
 
   const deviceId = String(
     rawInput.deviceId ?? rawInput.device_id ?? matchedMapping?.deviceId ?? ''
@@ -281,6 +281,7 @@ export function validateAlarmRuleInput(rawInput, projectMappings = [], options =
       threshold,
       thresholdJson: JSON.stringify(threshold),
       severity,
+      priority: severity,
       deadband: Number(rawDeadband),
       delaySeconds: Number(delaySeconds),
       acknowledgeRequired,
@@ -290,9 +291,9 @@ export function validateAlarmRuleInput(rawInput, projectMappings = [], options =
 }
 
 /**
- * Format a compact human-readable threshold condition string (including deadband when > 0).
+ * Format a compact human-readable threshold condition string.
  *
- * @param {{ operator: string, threshold: any, deadband?: number }} rule
+ * @param {{ operator: string, threshold: any }} rule
  * @returns {string}
  */
 export function formatThresholdText(rule) {
@@ -301,10 +302,6 @@ export function formatThresholdText(rule) {
   const th = typeof rule.threshold === 'boolean'
     ? (rule.threshold ? 'TRUE' : 'FALSE')
     : String(rule.threshold ?? '');
-  const db = Number(rule.deadband || 0);
-  if (db > 0 && ORDERED_OPERATORS.has(op)) {
-    return `${op} ${th} (db ${db})`;
-  }
   return `${op} ${th}`.trim();
 }
 
@@ -542,9 +539,11 @@ export function buildAlarmEventsCsv(events) {
   const rows = Array.isArray(events) ? events : [];
   const header = [
     'EventId',
-    'Severity',
+    'Priority',
+    'AlarmType',
+    'AlarmClass',
     'State',
-    'RuleName',
+    'AlarmName',
     'TagName',
     'Device',
     'TriggerValue',
@@ -564,9 +563,11 @@ export function buildAlarmEventsCsv(events) {
   for (const ev of rows) {
     lines.push([
       ev.id,
-      String(ev.severity || '').toUpperCase(),
+      String(ev.priority || ev.severity || '').toUpperCase(),
+      ev.alarmType || 'analog',
+      ev.alarmClassName || ev.alarmClass || 'Error',
       ev.state || '',
-      ev.ruleName || '',
+      ev.alarmName || ev.ruleName || '',
       ev.tagName || '',
       ev.deviceName || '',
       ev.triggerValue ?? '',

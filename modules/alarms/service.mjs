@@ -26,6 +26,17 @@ import {
   buildAlarmReportPdf,
   buildAlarmReportXlsx,
 } from './reportExporter.mjs';
+import {
+  inferDefaultAlarmType,
+  normalizeAlarmType,
+  resolveAlarmClassMeta,
+  resolveRuleTaxonomyInput,
+} from './domain/alarmTaxonomyDomain.mjs';
+import { createAlarmTaxonomyRepository } from './infrastructure/alarmTaxonomyRepository.mjs';
+import { createAlarmClassUseCase } from './application/alarmClassUseCase.mjs';
+import { normalizeReportColumnsInput } from './domain/reportColumnsDomain.mjs';
+import { createReportTemplateRepository } from './infrastructure/reportTemplateRepository.mjs';
+import { createReportTemplateUseCase } from './application/reportTemplateUseCase.mjs';
 import { createAlarmsRepository } from './repository.mjs';
 import { createAlarmsHttpHandler } from './http.mjs';
 
@@ -63,7 +74,106 @@ export function createModule({
   getRedundancyPolicy = null,
 } = {}) {
   const repo = createAlarmsRepository(runtimeDb);
+  const taxonomyRepo = createAlarmTaxonomyRepository(runtimeDb);
+  const reportTemplateRepo = createReportTemplateRepository(runtimeDb);
   const FEATURE_ID = 'alarms';
+
+  const reportTemplateUseCase = createReportTemplateUseCase({
+    reportTemplateRepo,
+    assertMutationAllowed: (pid) => assertAlarmMutationAllowed(pid),
+    emitChange: (pid, payload) => emitAlarmChange(pid, payload),
+    emitAudit: (pid, payload) => {
+      tagBus?.emitEvent?.(pid, {
+        ...payload,
+        source: MANIFEST.id,
+      });
+    },
+  });
+
+  const alarmClassUseCase = createAlarmClassUseCase({
+    taxonomyRepo,
+    assertMutationAllowed: (pid) => assertAlarmMutationAllowed(pid),
+    emitChange: (pid, payload) => emitAlarmChange(pid, payload),
+    emitAudit: (pid, payload) => {
+      tagBus?.emitEvent?.(pid, {
+        ...payload,
+        source: MANIFEST.id,
+      });
+    },
+  });
+
+  function getAvailableClasses(pid) {
+    return alarmClassUseCase.listClasses(pid).items;
+  }
+
+  function resolveRuleTaxonomyMeta(rule, ruleMetaMap, classes, tagTypeMap = null) {
+    const rawMeta = ruleMetaMap?.get?.(rule.id) || null;
+    const dataType = tagTypeMap?.get?.(rule.tagName) || '';
+    const alarmType = rawMeta?.alarmType
+      ? normalizeAlarmType(rawMeta.alarmType, { fallback: 'analog' })
+      : inferDefaultAlarmType(dataType, rule.operator);
+    const defaultClassId = (rule.severity === 'medium' || rule.severity === 'low') ? 'warning' : 'error';
+    const classMeta = resolveAlarmClassMeta(rawMeta?.alarmClass || defaultClassId, classes, {
+      fallbackId: defaultClassId,
+      allowUnknown: true,
+    });
+    return {
+      priority: rule.severity,
+      alarmName: rule.name,
+      alarmType,
+      alarmClass: classMeta.id,
+      alarmClassName: classMeta.name,
+      alarmClassColor: classMeta.color,
+    };
+  }
+
+  function enrichEventsWithTaxonomy(pid, events, classes = null) {
+    if (!Array.isArray(events) || events.length === 0) return [];
+    const availClasses = classes || getAvailableClasses(pid);
+    const eventMetaMap = taxonomyRepo.getEventMetaMap(pid, events.map((ev) => ev.id));
+    const missingRuleIds = [];
+    for (const ev of events) {
+      if (!eventMetaMap.has(ev.id) && ev.ruleId) {
+        missingRuleIds.push(ev.ruleId);
+      }
+    }
+    const ruleMetaMap = missingRuleIds.length > 0
+      ? taxonomyRepo.getRuleMetaMap(pid, missingRuleIds)
+      : new Map();
+
+    return events.map((ev) => {
+      const em = eventMetaMap.get(ev.id);
+      if (em) {
+        return {
+          ...ev,
+          priority: ev.severity,
+          alarmName: ev.ruleName,
+          alarmType: em.alarmType,
+          alarmClass: em.alarmClass,
+          alarmClassName: em.alarmClassName,
+          alarmClassColor: em.alarmClassColor,
+        };
+      }
+      const rm = ruleMetaMap.get(ev.ruleId);
+      const fallbackType = rm?.alarmType
+        ? normalizeAlarmType(rm.alarmType, { fallback: 'analog' })
+        : 'analog';
+      const defaultClassId = (ev.severity === 'medium' || ev.severity === 'low') ? 'warning' : 'error';
+      const classMeta = resolveAlarmClassMeta(rm?.alarmClass || defaultClassId, availClasses, {
+        fallbackId: defaultClassId,
+        allowUnknown: true,
+      });
+      return {
+        ...ev,
+        priority: ev.severity,
+        alarmName: ev.ruleName,
+        alarmType: fallbackType,
+        alarmClass: classMeta.id,
+        alarmClassName: classMeta.name,
+        alarmClassColor: classMeta.color,
+      };
+    });
+  }
 
   function isDeviceOwned(projectId, deviceId) {
     if (deviceId && typeof isDeviceOwnedForProject === 'function') {
@@ -492,6 +602,18 @@ export function createModule({
           shelveComment: null,
         });
 
+        // Snapshot Alarm Type & Alarm Class onto the event for historical audit fidelity
+        const ruleMeta = taxonomyRepo.getRuleMeta(pid, rule.id);
+        const availClasses = getAvailableClasses(pid);
+        const tagTypeMap = sample?.dataType ? new Map([[rule.tagName, sample.dataType]]) : null;
+        const tax = resolveRuleTaxonomyMeta(rule, ruleMeta ? new Map([[rule.id, ruleMeta]]) : new Map(), availClasses, tagTypeMap);
+        taxonomyRepo.insertEventMeta(pid, created.id, {
+          alarmType: tax.alarmType,
+          alarmClass: tax.alarmClass,
+          alarmClassName: tax.alarmClassName,
+          alarmClassColor: tax.alarmClassColor,
+        });
+
         forwardAlarmTransitionToPg(pid, {
           ruleId: rule.id,
           ruleName: rule.name,
@@ -746,7 +868,9 @@ export function createModule({
       State: filter.state,
       Devices: selectedDeviceLabels.length ? selectedDeviceLabels : ['All Devices'],
       Tags: filter.tags.length ? filter.tags : ['All Tags'],
-      Severity: filter.severity ? filter.severity.toUpperCase() : 'All',
+      Priority: filter.severity ? filter.severity.toUpperCase() : 'All',
+      ...(filter.alarmType ? { 'Alarm Type': filter.alarmType.charAt(0).toUpperCase() + filter.alarmType.slice(1) } : {}),
+      ...(filter.alarmClass ? { 'Alarm Class': filter.alarmClass.replace(/^custom_/, '').replace(/_/g, ' ') } : {}),
       From: filter.fromMs !== null ? new Date(filter.fromMs).toISOString() : '',
       To: filter.toMs !== null ? new Date(filter.toMs).toISOString() : '',
       Search: filter.q || '',
@@ -784,17 +908,61 @@ export function createModule({
         }
       : null;
 
-    const result = repo.listEvents(pid, {
-      ...repoQuery,
-      page: query.page,
-      limit: query.limit,
-      isEventAllowed,
-    });
+    const availClasses = getAvailableClasses(pid);
+    const hasTaxonomyFilter = Boolean(filter.alarmType || filter.alarmClass);
+    let result;
+    let rawPageItems;
+
+    if (hasTaxonomyFilter) {
+      const allMatching = repo.listEventsForExport(pid, {
+        ...repoQuery,
+        isEventAllowed,
+        maxRows: 50_000,
+      });
+      const enrichedAll = enrichEventsWithTaxonomy(pid, allMatching, availClasses);
+      const filtered = enrichedAll.filter((ev) => {
+        if (filter.alarmType && String(ev.alarmType || '').toLowerCase() !== filter.alarmType) return false;
+        if (filter.alarmClass && String(ev.alarmClass || '').toLowerCase() !== filter.alarmClass) return false;
+        return true;
+      });
+      const total = filtered.length;
+      const filteredSummary = { total, critical: 0, high: 0, medium: 0, low: 0 };
+      for (const ev of filtered) {
+        const sev = String(ev.severity || '').trim().toLowerCase();
+        if (sev === 'critical') filteredSummary.critical += 1;
+        else if (sev === 'high') filteredSummary.high += 1;
+        else if (sev === 'medium') filteredSummary.medium += 1;
+        else if (sev === 'low') filteredSummary.low += 1;
+      }
+      const safeLimit = Number.isInteger(Number(query.limit)) && Number(query.limit) > 0 ? Number(query.limit) : 50;
+      const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+      const safePage = Math.min(Math.max(1, Number.isInteger(Number(query.page)) ? Number(query.page) : 1), totalPages);
+      const offset = (safePage - 1) * safeLimit;
+      rawPageItems = filtered.slice(offset, offset + safeLimit);
+      result = {
+        items: rawPageItems,
+        total,
+        filteredSummary,
+        page: safePage,
+        limit: safeLimit,
+        totalPages,
+        startIndex: total === 0 ? 0 : offset + 1,
+        endIndex: total === 0 ? 0 : offset + rawPageItems.length,
+      };
+    } else {
+      result = repo.listEvents(pid, {
+        ...repoQuery,
+        page: query.page,
+        limit: query.limit,
+        isEventAllowed,
+      });
+      rawPageItems = enrichEventsWithTaxonomy(pid, result.items, availClasses);
+    }
 
     // Enrich active events with current live value/quality from tagBus (honest, never dummy, entitled tags only)
     const liveByTag = new Map(snapshot.tags.map((t) => [t.tag, t]));
 
-    const enrichedItems = result.items.map((ev) => {
+    const enrichedItems = rawPageItems.map((ev) => {
       const allowedLive = isAlarmTagEntitled(pid, ev.tagName);
       const live = allowedLive ? liveByTag.get(ev.tagName) : null;
       return {
@@ -811,7 +979,7 @@ export function createModule({
     };
   }
 
-  async function exportReport(projectId, { format = 'csv', title = '', ...query } = {}) {
+  async function exportReport(projectId, { format = 'csv', title = '', reportMode = 'auto', columns = null, templateId = '', ...query } = {}) {
     const pid = String(projectId || runtimeProjectId || '').trim();
     const rawFmt = String(format ?? 'csv').trim().toLowerCase() || 'csv';
     const cleanFormat = rawFmt === 'excel' ? 'xlsx' : rawFmt;
@@ -820,6 +988,38 @@ export function createModule({
         new Error(`Unsupported export format "${format}". Supported formats: ${REPORT_FORMATS.join(', ')}.`),
         { status: 400, code: 'INVALID_EXPORT_FORMAT' }
       );
+    }
+
+    // Resolve optional dynamic manual report columns
+    let resolvedDynamicColumns = null;
+    const isManualRequested = String(reportMode || '').trim().toLowerCase() === 'manual'
+      || (columns !== null && columns !== undefined && String(columns).trim() !== '')
+      || Boolean(String(templateId || '').trim());
+
+    if (isManualRequested) {
+      if (columns !== null && columns !== undefined && String(columns).trim() !== '') {
+        const colCheck = normalizeReportColumnsInput(columns);
+        if (!colCheck.ok) {
+          throw Object.assign(new Error(colCheck.errors.join(' ')), {
+            status: 400,
+            code: 'INVALID_REPORT_COLUMNS',
+          });
+        }
+        resolvedDynamicColumns = colCheck.columns;
+      } else if (String(templateId || '').trim()) {
+        const tpl = reportTemplateRepo.getTemplateById(pid, String(templateId).trim());
+        if (!tpl) {
+          throw Object.assign(new Error(`Report template "${templateId}" not found.`), { status: 404 });
+        }
+        const colCheck = normalizeReportColumnsInput(tpl.columns);
+        if (!colCheck.ok) {
+          throw Object.assign(new Error(colCheck.errors.join(' ')), {
+            status: 400,
+            code: 'INVALID_REPORT_COLUMNS',
+          });
+        }
+        resolvedDynamicColumns = colCheck.columns;
+      }
     }
 
     processExpiredShelves(pid, Date.now());
@@ -846,11 +1046,20 @@ export function createModule({
         }
       : null;
 
-    const events = repo.listEventsForExport(pid, {
+    const rawEvents = repo.listEventsForExport(pid, {
       ...repoQuery,
       isEventAllowed,
       maxRows: query.maxRows,
     });
+    const availClasses = getAvailableClasses(pid);
+    const enrichedExportEvents = enrichEventsWithTaxonomy(pid, rawEvents, availClasses);
+    const events = (filter.alarmType || filter.alarmClass)
+      ? enrichedExportEvents.filter((ev) => {
+          if (filter.alarmType && String(ev.alarmType || '').toLowerCase() !== filter.alarmType) return false;
+          if (filter.alarmClass && String(ev.alarmClass || '').toLowerCase() !== filter.alarmClass) return false;
+          return true;
+        })
+      : enrichedExportEvents;
 
     let projectName = pid;
     if (typeof getProjectMeta === 'function') {
@@ -884,18 +1093,25 @@ export function createModule({
       fromMs: filter.fromMs,
       toMs: filter.toMs,
       severity: filter.severity,
+      alarmType: filter.alarmType,
+      alarmClass: filter.alarmClass,
       state: filter.state,
     });
     const rawTitle = String(title ?? '').trim();
     const finalTitle = rawTitle ? sanitizeReportTitle(rawTitle, autoTitle) : autoTitle;
 
+    const finalFilterSummary = resolvedDynamicColumns
+      ? { ...filterSummary, 'Report Layout': `Manual (${resolvedDynamicColumns.length} columns)` }
+      : filterSummary;
+
     const reportPayload = {
       title: finalTitle,
       projectName,
       generatedAtIso: new Date().toISOString(),
-      filterSummary,
+      filterSummary: finalFilterSummary,
       severitySummary,
       events,
+      ...(resolvedDynamicColumns ? { columns: resolvedDynamicColumns } : {}),
     };
 
     let exported;
@@ -1254,25 +1470,73 @@ export function createModule({
     const pid = String(projectId || runtimeProjectId || '').trim();
     syncRulesFromConfig(pid);
     const enforced = isEntitlementEnforced(pid);
-    const allowedDeviceTags = await buildAllowedTagSetForDeviceFilter(pid, query.deviceFilter);
+    const { devices, tags } = await resolveProjectSnapshotAndMappings(pid);
+    const allowedDeviceTags = typeof query.deviceFilter === 'function'
+      ? new Set(tags.filter((t) => t?.tag && t?.deviceId && query.deviceFilter(t.deviceId)).map((t) => t.tag))
+      : null;
     const tagPredicate = (enforced || allowedDeviceTags)
       ? (tagName) => (!enforced || isAlarmTagEntitled(pid, tagName)) && (!allowedDeviceTags || allowedDeviceTags.has(tagName))
       : null;
-    const result = repo.listRules(
-      pid,
-      tagPredicate ? { ...query, isTagAllowed: tagPredicate } : query
-    );
-    const { devices } = await resolveProjectSnapshotAndMappings(pid);
+
+    const cleanTypeFilter = query.alarmType ? normalizeAlarmType(query.alarmType, { strict: true }) || '' : '';
+    const cleanClassFilter = String(query.alarmClass || '').trim().toLowerCase();
+    const effectiveSeverity = String(query.priority || query.severity || '').trim().toLowerCase();
+    const hasTaxonomyFilter = Boolean(cleanTypeFilter || cleanClassFilter);
+
+    const availClasses = getAvailableClasses(pid);
+    const ruleMetaMap = taxonomyRepo.getRuleMetaMap(pid);
     const devNameById = new Map(devices.map((d) => [d.id, d.name]));
+    const tagTypeMap = new Map(tags.map((t) => [t.tag, t.dataType]));
+
+    const mapEnrichedRule = (r) => ({
+      ...r,
+      ...resolveRuleTaxonomyMeta(r, ruleMetaMap, availClasses, tagTypeMap),
+      deviceName: r.deviceId ? (devNameById.get(r.deviceId) || r.deviceId) : '',
+      thresholdText: formatThresholdText(r),
+    });
+
+    if (hasTaxonomyFilter) {
+      const allRes = repo.listRules(pid, {
+        q: query.q || '',
+        severity: effectiveSeverity,
+        enabled: query.enabled ?? '',
+        page: 1,
+        limit: 50_000,
+        ...(tagPredicate ? { isTagAllowed: tagPredicate } : {}),
+      });
+      const enrichedAll = allRes.items.map(mapEnrichedRule).filter((r) => {
+        if (cleanTypeFilter && r.alarmType !== cleanTypeFilter) return false;
+        if (cleanClassFilter && String(r.alarmClass || '').toLowerCase() !== cleanClassFilter) return false;
+        return true;
+      });
+      const total = enrichedAll.length;
+      const safeLimit = Number.isInteger(Number(query.limit)) && Number(query.limit) > 0 ? Number(query.limit) : 100;
+      const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+      const safePage = Math.min(Math.max(1, Number.isInteger(Number(query.page)) ? Number(query.page) : 1), totalPages);
+      const offset = (safePage - 1) * safeLimit;
+      const items = enrichedAll.slice(offset, offset + safeLimit);
+      return {
+        items,
+        total,
+        page: safePage,
+        limit: safeLimit,
+        totalPages,
+        startIndex: total === 0 ? 0 : offset + 1,
+        endIndex: total === 0 ? 0 : offset + items.length,
+        entitlementEnforced: enforced,
+      };
+    }
+
+    const result = repo.listRules(pid, {
+      ...query,
+      severity: effectiveSeverity,
+      ...(tagPredicate ? { isTagAllowed: tagPredicate } : {}),
+    });
 
     return {
       ...result,
       entitlementEnforced: enforced,
-      items: result.items.map((r) => ({
-        ...r,
-        deviceName: r.deviceId ? (devNameById.get(r.deviceId) || r.deviceId) : '',
-        thresholdText: formatThresholdText(r),
-      })),
+      items: result.items.map(mapEnrichedRule),
     };
   }
 
@@ -1280,6 +1544,8 @@ export function createModule({
     const pid = String(projectId || runtimeProjectId || '').trim();
     assertAlarmMutationAllowed(pid);
     const { mappings } = await resolveProjectSnapshotAndMappings(pid);
+    const tagTypeMap = new Map(mappings.map((m) => [m.tag, m.dataType]));
+    const availClasses = getAvailableClasses(pid);
     const allowedDeviceTags = await buildAllowedTagSetForDeviceFilter(pid, deviceFilter);
     const isBulk = Array.isArray(payload?.bulk);
     const inputs = isBulk ? payload.bulk : [payload];
@@ -1290,6 +1556,7 @@ export function createModule({
 
     const nowIso = new Date().toISOString();
     const prepared = [];
+    const preparedTaxonomy = new Map();
     const errors = [];
 
     for (let i = 0; i < inputs.length; i++) {
@@ -1302,10 +1569,23 @@ export function createModule({
         );
       }
 
+      const taxCheck = resolveRuleTaxonomyInput(raw, {
+        dataType: tagTypeMap.get(rawTagName) || raw?.dataType || '',
+        operator: raw?.operator || '',
+        availableClasses: availClasses,
+      });
+      if (!taxCheck.ok) {
+        errors.push({ index: i, errors: taxCheck.errors });
+        continue;
+      }
+
+      const hasExplicitAck = raw?.acknowledgeRequired !== undefined || raw?.acknowledge_required !== undefined;
+      const effectiveAck = hasExplicitAck ? Boolean(raw.acknowledgeRequired ?? raw.acknowledge_required) : taxCheck.meta.defaultAckRequired;
+
       // New rules default to enabled: false (Draft) unless explicitly set to true
       const explicitEnabled = raw?.enabled === true;
       const check = validateAlarmRuleInput(
-        { ...raw, enabled: explicitEnabled },
+        { ...raw, enabled: explicitEnabled, acknowledgeRequired: effectiveAck },
         mappings,
         { requireExistingTag: true, defaultEnabled: false }
       );
@@ -1320,13 +1600,15 @@ export function createModule({
         );
       }
       assertAlarmDeviceAllowed(check.rule.deviceId, check.rule.tagName, allowedDeviceTags, deviceFilter);
+      const id = check.rule.id || `rule_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
       prepared.push({
         ...check.rule,
-        id: check.rule.id || `rule_${randomUUID().replace(/-/g, '').slice(0, 16)}`,
+        id,
         projectId: pid,
         createdAt: nowIso,
         updatedAt: nowIso,
       });
+      preparedTaxonomy.set(id, taxCheck.meta);
     }
 
     if (errors.length > 0) {
@@ -1335,6 +1617,24 @@ export function createModule({
     }
 
     const created = isBulk ? repo.bulkCreateRules(prepared) : [repo.createRule(prepared[0])];
+    const metaMap = new Map();
+    for (const r of created) {
+      const tm = preparedTaxonomy.get(r.id);
+      if (tm) {
+        const savedMeta = taxonomyRepo.upsertRuleMeta(pid, r.id, {
+          alarmType: tm.alarmType,
+          alarmClass: tm.alarmClass,
+          updatedAt: nowIso,
+        });
+        if (savedMeta) metaMap.set(r.id, savedMeta);
+      }
+    }
+    const enrichedCreated = created.map((r) => ({
+      ...r,
+      ...resolveRuleTaxonomyMeta(r, metaMap, availClasses, tagTypeMap),
+      thresholdText: formatThresholdText(r),
+    }));
+
     forwardAlarmRulesToPg(pid);
 
     tagBus?.emitEvent?.(pid, {
@@ -1342,25 +1642,25 @@ export function createModule({
       action: isBulk ? 'ALARM_RULES_BULK_CREATED' : 'ALARM_RULE_CREATED',
       actor,
       source: MANIFEST.id,
-      target: isBulk ? `${created.length} rules` : created[0].tagName,
+      target: isBulk ? `${enrichedCreated.length} rules` : enrichedCreated[0].tagName,
       detail: isBulk
-        ? `Created ${created.length} alarm rule(s)`
-        : `Created alarm rule "${created[0].name}" on ${created[0].tagName} (${formatThresholdText(created[0])}) [${created[0].enabled ? 'ENABLED' : 'DRAFT'}]`,
-      metadata: { count: created.length, ruleIds: created.map((r) => r.id) },
+        ? `Created ${enrichedCreated.length} alarm(s)`
+        : `Created alarm "${enrichedCreated[0].name}" [${enrichedCreated[0].alarmType}/${enrichedCreated[0].alarmClassName}] on ${enrichedCreated[0].tagName} (${formatThresholdText(enrichedCreated[0])}) [${enrichedCreated[0].enabled ? 'ENABLED' : 'DRAFT'}]`,
+      metadata: { count: enrichedCreated.length, ruleIds: enrichedCreated.map((r) => r.id) },
     });
 
     emitAlarmChange(pid, {
       action: 'RULES_CHANGED',
       eventId: null,
-      ruleId: created.length === 1 ? created[0].id : null,
-      severity: created.length === 1 ? created[0].severity : null,
+      ruleId: enrichedCreated.length === 1 ? enrichedCreated[0].id : null,
+      severity: enrichedCreated.length === 1 ? enrichedCreated[0].severity : null,
       state: null,
       tsMs: Date.now(),
     });
 
     return isBulk
-      ? { count: created.length, rules: created }
-      : { rule: created[0] };
+      ? { count: enrichedCreated.length, rules: enrichedCreated }
+      : { rule: enrichedCreated[0] };
   }
 
   async function updateRule(projectId, ruleId, patch, { actor = 'operator', deviceFilter = null } = {}) {
@@ -1374,14 +1674,18 @@ export function createModule({
     assertAlarmDeviceAllowed(existing.deviceId, existing.tagName, allowedDeviceTags, deviceFilter);
 
     const { mappings } = await resolveProjectSnapshotAndMappings(pid);
+    const tagTypeMap = new Map(mappings.map((m) => [m.tag, m.dataType]));
+    const availClasses = getAvailableClasses(pid);
+    const existingMeta = taxonomyRepo.getRuleMeta(pid, ruleId);
+
     const mergedInput = {
       id: existing.id,
-      name: patch?.name !== undefined ? patch.name : existing.name,
+      name: patch?.alarmName !== undefined ? patch.alarmName : (patch?.name !== undefined ? patch.name : existing.name),
       tagName: patch?.tagName !== undefined ? patch.tagName : (patch?.tag !== undefined ? patch.tag : existing.tagName),
       deviceId: patch?.deviceId !== undefined ? patch.deviceId : existing.deviceId,
       operator: patch?.operator !== undefined ? patch.operator : existing.operator,
       threshold: patch?.threshold !== undefined ? patch.threshold : existing.threshold,
-      severity: patch?.severity !== undefined ? patch.severity : existing.severity,
+      severity: patch?.priority !== undefined ? patch.priority : (patch?.severity !== undefined ? patch.severity : existing.severity),
       deadband: patch?.deadband !== undefined ? patch.deadband : existing.deadband,
       delaySeconds: patch?.delaySeconds !== undefined ? patch.delaySeconds : existing.delaySeconds,
       acknowledgeRequired: patch?.acknowledgeRequired !== undefined ? patch.acknowledgeRequired : existing.acknowledgeRequired,
@@ -1393,6 +1697,16 @@ export function createModule({
         new Error(`Tag "${mergedInput.tagName}" is disabled for Alarms.`),
         { status: 403, code: 'TAG_NOT_ENTITLED' }
       );
+    }
+
+    const taxCheck = resolveRuleTaxonomyInput(patch || {}, {
+      dataType: tagTypeMap.get(mergedInput.tagName) || '',
+      operator: mergedInput.operator,
+      availableClasses: availClasses,
+      existingMeta,
+    });
+    if (!taxCheck.ok) {
+      throw Object.assign(new Error(taxCheck.errors.join(' ')), { status: 400 });
     }
 
     // Only enforce tag existence when tag is changed or project mappings are loaded
@@ -1407,10 +1721,21 @@ export function createModule({
     // Phase 6 (HIGH-D / MED-1): Also verify deviceFilter on the UPDATED target deviceId/tagName (prevents retarget bypass!)
     assertAlarmDeviceAllowed(check.rule.deviceId, check.rule.tagName, allowedDeviceTags, deviceFilter);
 
+    const updatedAt = new Date().toISOString();
     const updated = repo.updateRule(pid, ruleId, {
       ...check.rule,
-      updatedAt: new Date().toISOString(),
+      updatedAt,
     });
+    const savedMeta = taxonomyRepo.upsertRuleMeta(pid, ruleId, {
+      alarmType: taxCheck.meta.alarmType,
+      alarmClass: taxCheck.meta.alarmClass,
+      updatedAt,
+    });
+    const enrichedUpdated = {
+      ...updated,
+      ...resolveRuleTaxonomyMeta(updated, new Map([[ruleId, savedMeta]]), availClasses, tagTypeMap),
+      thresholdText: formatThresholdText(updated),
+    };
 
     clearPendingForRule(pid, ruleId);
     forwardAlarmRulesToPg(pid);
@@ -1420,21 +1745,21 @@ export function createModule({
       action: 'ALARM_RULE_UPDATED',
       actor,
       source: MANIFEST.id,
-      target: updated.tagName,
-      detail: `Updated alarm rule "${updated.name}" (${formatThresholdText(updated)}) [${updated.enabled ? 'ENABLED' : 'DRAFT'}]`,
-      metadata: { ruleId: updated.id, enabled: updated.enabled },
+      target: enrichedUpdated.tagName,
+      detail: `Updated alarm "${enrichedUpdated.name}" [${enrichedUpdated.alarmType}/${enrichedUpdated.alarmClassName}] (${formatThresholdText(enrichedUpdated)}) [${enrichedUpdated.enabled ? 'ENABLED' : 'DRAFT'}]`,
+      metadata: { ruleId: enrichedUpdated.id, enabled: enrichedUpdated.enabled },
     });
 
     emitAlarmChange(pid, {
       action: 'RULES_CHANGED',
       eventId: null,
-      ruleId: updated.id,
-      severity: updated.severity,
+      ruleId: enrichedUpdated.id,
+      severity: enrichedUpdated.severity,
       state: null,
       tsMs: Date.now(),
     });
 
-    return updated;
+    return enrichedUpdated;
   }
 
   async function bulkToggleRules(projectId, { ruleIds = [], enabled = false, actor = 'operator', deviceFilter = null } = {}) {
@@ -1500,6 +1825,7 @@ export function createModule({
 
     const clearedActive = repo.clearActiveEventsByRule(pid, ruleId, Date.now());
     const deleted = repo.deleteRule(pid, ruleId);
+    taxonomyRepo.deleteRuleMeta(pid, ruleId);
     clearPendingForRule(pid, ruleId);
     if (clearedActive > 0) {
       forwardAlarmTransitionToPg(pid, {
@@ -1537,6 +1863,13 @@ export function createModule({
     return { deleted, ruleId, clearedActive };
   }
 
+  const listAlarmClasses = (projectId) => alarmClassUseCase.listClasses(String(projectId || runtimeProjectId || '').trim());
+  const createAlarmClass = (projectId, payload, opts) => alarmClassUseCase.createClass(String(projectId || runtimeProjectId || '').trim(), payload, opts);
+  const deleteAlarmClass = (projectId, classId, opts) => alarmClassUseCase.deleteClass(String(projectId || runtimeProjectId || '').trim(), classId, opts);
+  const listReportTemplates = (projectId) => reportTemplateUseCase.listTemplates(String(projectId || runtimeProjectId || '').trim());
+  const saveReportTemplate = (projectId, payload, opts) => reportTemplateUseCase.saveTemplate(String(projectId || runtimeProjectId || '').trim(), payload, opts);
+  const deleteReportTemplate = (projectId, templateId, opts) => reportTemplateUseCase.deleteTemplate(String(projectId || runtimeProjectId || '').trim(), templateId, opts);
+
   const service = {
     subscribe,
     getSummary,
@@ -1551,6 +1884,12 @@ export function createModule({
     unshelveEvent,
     listProjectTags,
     getTags: listProjectTags,
+    listAlarmClasses,
+    createAlarmClass,
+    deleteAlarmClass,
+    listReportTemplates,
+    saveReportTemplate,
+    deleteReportTemplate,
     listRules,
     createRules,
     updateRule,
@@ -1671,6 +2010,12 @@ export function createModule({
     getUnackAlarmCount,
     syncRulesFromConfig,
     evaluateFrame,
+    listAlarmClasses,
+    createAlarmClass,
+    deleteAlarmClass,
+    listReportTemplates,
+    saveReportTemplate,
+    deleteReportTemplate,
     listRules,
     createRules,
     updateRule,

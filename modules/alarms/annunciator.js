@@ -745,7 +745,7 @@ export function installGlobalAlarmAnnunciator({
                 <tr>
                   <th>Priority</th>
                   <th>State</th>
-                  <th>Rule / Message</th>
+                  <th>Alarm Name</th>
                   <th>Tag Name</th>
                   <th>Device</th>
                   <th>Live / Trigger</th>

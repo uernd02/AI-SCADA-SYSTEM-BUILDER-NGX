@@ -3,6 +3,42 @@
 
 import { deflateRawSync } from 'node:zlib';
 import { sanitizeReportTitle } from './reportDomain.js';
+import { computePdfColumnWidths, normalizeReportColumnsInput } from './domain/reportColumnsDomain.mjs';
+
+function resolveDynamicColumns(rawColumns) {
+  if (!rawColumns || (Array.isArray(rawColumns) && rawColumns.length === 0)) return null;
+  const check = normalizeReportColumnsInput(rawColumns);
+  return check.ok && check.columns.length > 0 ? check.columns : null;
+}
+
+function extractDynamicFieldValue(ev, col, { compactUtc = false } = {}) {
+  const rec = ev && typeof ev === 'object' ? ev : {};
+  if (col.kind === 'blank' || String(col.key || '').startsWith('blank_')) {
+    return col.defaultValue || (compactUtc ? '' : '');
+  }
+  const fmtTs = (ms) => (compactUtc ? formatCompactUtcSec(ms) : formatIsoUtc(ms));
+  switch (col.key) {
+    case 'eventId': return rec.id !== null && rec.id !== undefined ? String(rec.id) : '';
+    case 'priority': return String(rec.priority || rec.severity || '').trim().toUpperCase();
+    case 'alarmType': return formatAlarmTypeLabel(rec.alarmType);
+    case 'alarmClass': return String(rec.alarmClassName || rec.alarmClass || 'Error').trim();
+    case 'state': return String(rec.state || '').trim();
+    case 'alarmName': return String(rec.alarmName || rec.ruleName || '').trim();
+    case 'tagName': return String(rec.tagName || '').trim();
+    case 'device': return String(rec.deviceName || rec.deviceId || '').trim();
+    case 'triggerValue': return rec.triggerValue !== null && rec.triggerValue !== undefined ? String(rec.triggerValue) : '';
+    case 'condition': return String(rec.thresholdText || rec.condition || '').trim();
+    case 'raisedAtUtc': return fmtTs(rec.raisedAtMs);
+    case 'clearedAtUtc': return fmtTs(rec.clearedAtMs);
+    case 'duration': return formatEventDuration(rec);
+    case 'ackAtUtc': return fmtTs(rec.ackAtMs);
+    case 'ackBy': return String(rec.ackBy || '').trim();
+    case 'ackComment': return String(rec.ackComment || '').trim();
+    case 'shelvedUntilUtc': return fmtTs(rec.shelvedUntilMs);
+    case 'shelveComment': return String(rec.shelveComment || '').trim();
+    default: return '';
+  }
+}
 
 const CSV_MIME = 'text/csv; charset=utf-8';
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -10,9 +46,11 @@ const PDF_MIME = 'application/pdf';
 
 const LEDGER_HEADERS = Object.freeze([
   'EventId',
-  'Severity',
+  'Priority',
+  'AlarmType',
+  'AlarmClass',
   'State',
-  'RuleName',
+  'AlarmName',
   'TagName',
   'Device',
   'TriggerValue',
@@ -26,6 +64,12 @@ const LEDGER_HEADERS = Object.freeze([
   'ShelvedUntilUTC',
   'ShelveComment',
 ]);
+
+function formatAlarmTypeLabel(rawType) {
+  const t = String(rawType || 'analog').trim().toLowerCase();
+  if (!t) return 'Analog';
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
 const EMPTY_MESSAGE = 'No alarm history events matched the selected filters.';
 
@@ -147,9 +191,11 @@ function extractLedgerRow(ev) {
   const rec = ev && typeof ev === 'object' ? ev : {};
   return [
     rec.id !== null && rec.id !== undefined ? String(rec.id) : '',
-    String(rec.severity || '').trim().toUpperCase(),
+    String(rec.priority || rec.severity || '').trim().toUpperCase(),
+    formatAlarmTypeLabel(rec.alarmType),
+    String(rec.alarmClassName || rec.alarmClass || 'Error').trim(),
     String(rec.state || '').trim(),
-    String(rec.ruleName || '').trim(),
+    String(rec.alarmName || rec.ruleName || '').trim(),
     String(rec.tagName || '').trim(),
     String(rec.deviceName || rec.deviceId || '').trim(),
     rec.triggerValue !== null && rec.triggerValue !== undefined ? String(rec.triggerValue) : '',
@@ -254,19 +300,27 @@ function normalizeReportPayload(input = {}) {
 export function buildAlarmReportCsv(payload = {}) {
   const { title, projectName, generatedAtIso, filterSummary, summaryLine, events } =
     normalizeReportPayload(payload);
+  const dynCols = resolveDynamicColumns(payload.columns);
+
+  const headerRow = dynCols
+    ? dynCols.map((c) => encodeCsvCell(c.label)).join(',')
+    : LEDGER_HEADERS.map(encodeCsvCell).join(',');
 
   const lines = [
     ['Report Title', title].map(encodeCsvCell).join(','),
     ['Project', projectName].map(encodeCsvCell).join(','),
     ['Generated UTC', generatedAtIso].map(encodeCsvCell).join(','),
     ['Applied Filters', filterSummary].map(encodeCsvCell).join(','),
-    ['Severity Summary', summaryLine].map(encodeCsvCell).join(','),
+    ['Priority Summary', summaryLine].map(encodeCsvCell).join(','),
     '',
-    LEDGER_HEADERS.map(encodeCsvCell).join(','),
+    headerRow,
   ];
 
   for (const ev of events) {
-    lines.push(extractLedgerRow(ev).map(encodeCsvCell).join(','));
+    const vals = dynCols
+      ? dynCols.map((c) => extractDynamicFieldValue(ev, c))
+      : extractLedgerRow(ev);
+    lines.push(vals.map(encodeCsvCell).join(','));
   }
 
   const csvText = `${lines.join('\r\n')}\r\n`;
@@ -563,21 +617,23 @@ const XLSX_STYLES_XML =
 
 const XLSX_COL_WIDTHS = Object.freeze([
   18, // A: EventId
-  12, // B: Severity
-  16, // C: State
-  26, // D: RuleName
-  24, // E: TagName
-  20, // F: Device
-  14, // G: TriggerValue
-  16, // H: Condition
-  24, // I: RaisedAtUTC
-  24, // J: ClearedAtUTC
-  14, // K: Duration
-  24, // L: AckAtUTC
-  16, // M: AckBy
-  30, // N: AckComment
-  24, // O: ShelvedUntilUTC
-  28, // P: ShelveComment
+  12, // B: Priority
+  14, // C: AlarmType
+  15, // D: AlarmClass
+  16, // E: State
+  26, // F: AlarmName
+  24, // G: TagName
+  20, // H: Device
+  14, // I: TriggerValue
+  16, // J: Condition
+  24, // K: RaisedAtUTC
+  24, // L: ClearedAtUTC
+  14, // M: Duration
+  24, // N: AckAtUTC
+  16, // O: AckBy
+  30, // P: AckComment
+  24, // Q: ShelvedUntilUTC
+  28, // R: ShelveComment
 ]);
 
 /**
@@ -587,26 +643,30 @@ const XLSX_COL_WIDTHS = Object.freeze([
  * @returns {{ buffer: Buffer, mimeType: string, rowCount: number }}
  */
 export function buildAlarmReportXlsx(payload = {}) {
-  const { title, projectName, generatedAtIso, filterSummary, summary, events } =
+  const { title, projectName, generatedAtIso, filterSummary, summary, summaryLine, events } =
     normalizeReportPayload(payload);
+  const dynCols = resolveDynamicColumns(payload.columns);
+  const activeHeaders = dynCols ? dynCols.map((c) => c.label) : LEDGER_HEADERS;
+  const activeWidths = dynCols ? dynCols.map((c) => c.xlsxWidth || 18) : XLSX_COL_WIDTHS;
+  const priorityColIdx = dynCols ? dynCols.findIndex((c) => c.key === 'priority') : 1;
 
-  const colCount = LEDGER_HEADERS.length; // 16 (A..P)
+  const colCount = activeHeaders.length;
   const lastCol = colIndexToLetters(colCount);
   const rowsXml = [];
   const merges = [];
 
-  // Row 1: Report Title banner merged A1:P1
+  // Row 1: Report Title banner merged A1:<lastCol>1 (when colCount > 1)
   {
     const cells = [buildXlsxInlineCell(1, 1, title, 1)];
     for (let c = 2; c <= colCount; c += 1) {
       cells.push(buildXlsxInlineCell(c, 1, '', 1));
     }
     rowsXml.push(`<row r="1" ht="28" customHeight="1">${cells.join('')}</row>`);
-    merges.push(`A1:${lastCol}1`);
+    if (colCount > 1) merges.push(`A1:${lastCol}1`);
   }
 
-  // Row 2: Project & Generated UTC
-  {
+  // Row 2: Project & Generated UTC (adapts cleanly for narrow manual column counts)
+  if (colCount >= 9) {
     const cells = [
       buildXlsxInlineCell(1, 2, 'Project', 2),
       buildXlsxInlineCell(2, 2, projectName, 3),
@@ -617,22 +677,34 @@ export function buildAlarmReportXlsx(payload = {}) {
     for (let c = 10; c <= colCount; c += 1) cells.push(buildXlsxInlineCell(c, 2, '', 3));
     rowsXml.push(`<row r="2" ht="20" customHeight="1">${cells.join('')}</row>`);
     merges.push('B2:G2');
-    merges.push(`I2:${lastCol}2`);
+    if (colCount > 9) merges.push(`I2:${lastCol}2`);
+  } else if (colCount >= 2) {
+    const cells = [
+      buildXlsxInlineCell(1, 2, 'Project', 2),
+      buildXlsxInlineCell(2, 2, `${projectName} | Generated UTC: ${generatedAtIso}`, 3),
+    ];
+    for (let c = 3; c <= colCount; c += 1) cells.push(buildXlsxInlineCell(c, 2, '', 3));
+    rowsXml.push(`<row r="2" ht="20" customHeight="1">${cells.join('')}</row>`);
+    if (colCount > 2) merges.push(`B2:${lastCol}2`);
+  } else {
+    rowsXml.push(`<row r="2" ht="20" customHeight="1">${buildXlsxInlineCell(1, 2, `Project: ${projectName} | Generated UTC: ${generatedAtIso}`, 3)}</row>`);
   }
 
   // Row 3: Applied Filter Criteria
-  {
+  if (colCount >= 2) {
     const cells = [
       buildXlsxInlineCell(1, 3, 'Applied Filters', 2),
       buildXlsxInlineCell(2, 3, filterSummary, 3),
     ];
     for (let c = 3; c <= colCount; c += 1) cells.push(buildXlsxInlineCell(c, 3, '', 3));
     rowsXml.push(`<row r="3" ht="20" customHeight="1">${cells.join('')}</row>`);
-    merges.push(`B3:${lastCol}3`);
+    if (colCount > 2) merges.push(`B3:${lastCol}3`);
+  } else {
+    rowsXml.push(`<row r="3" ht="20" customHeight="1">${buildXlsxInlineCell(1, 3, `Applied Filters: ${filterSummary}`, 3)}</row>`);
   }
 
-  // Row 4: Severity Summary counts (Total, Critical, High, Medium, Low)
-  {
+  // Row 4: Priority Summary counts
+  if (colCount >= 6) {
     const cells = [
       buildXlsxInlineCell(1, 4, 'Summary', 2),
       buildXlsxInlineCell(2, 4, `Total: ${summary.total}`, 2),
@@ -643,7 +715,17 @@ export function buildAlarmReportXlsx(payload = {}) {
     ];
     for (let c = 7; c <= colCount; c += 1) cells.push(buildXlsxInlineCell(c, 4, '', 3));
     rowsXml.push(`<row r="4" ht="20" customHeight="1">${cells.join('')}</row>`);
-    merges.push(`G4:${lastCol}4`);
+    if (colCount > 6) merges.push(`G4:${lastCol}4`);
+  } else if (colCount >= 2) {
+    const cells = [
+      buildXlsxInlineCell(1, 4, 'Summary', 2),
+      buildXlsxInlineCell(2, 4, summaryLine, 3),
+    ];
+    for (let c = 3; c <= colCount; c += 1) cells.push(buildXlsxInlineCell(c, 4, '', 3));
+    rowsXml.push(`<row r="4" ht="20" customHeight="1">${cells.join('')}</row>`);
+    if (colCount > 2) merges.push(`B4:${lastCol}4`);
+  } else {
+    rowsXml.push(`<row r="4" ht="20" customHeight="1">${buildXlsxInlineCell(1, 4, summaryLine, 3)}</row>`);
   }
 
   // Row 5: Spacer row
@@ -651,7 +733,7 @@ export function buildAlarmReportXlsx(payload = {}) {
 
   // Row 6: Table headers (frozen below row 6)
   {
-    const cells = LEDGER_HEADERS.map((hdr, idx) => buildXlsxInlineCell(idx + 1, 6, hdr, 4));
+    const cells = activeHeaders.map((hdr, idx) => buildXlsxInlineCell(idx + 1, 6, hdr, 4));
     rowsXml.push(`<row r="6" ht="22" customHeight="1">${cells.join('')}</row>`);
   }
 
@@ -662,24 +744,26 @@ export function buildAlarmReportXlsx(payload = {}) {
     const cells = [buildXlsxInlineCell(1, 7, EMPTY_MESSAGE, 15)];
     for (let c = 2; c <= colCount; c += 1) cells.push(buildXlsxInlineCell(c, 7, '', 15));
     rowsXml.push(`<row r="7" ht="22" customHeight="1">${cells.join('')}</row>`);
-    merges.push(`A7:${lastCol}7`);
+    if (colCount > 1) merges.push(`A7:${lastCol}7`);
   } else {
     for (let i = 0; i < events.length; i += 1) {
       const rowNum = 7 + i;
       lastDataRow = rowNum;
       const isZebra = i % 2 === 1;
       const baseStyle = isZebra ? 6 : 5;
-      const values = extractLedgerRow(events[i]);
-      const sevStyle = resolveXlsxSeverityStyle(values[1], isZebra);
+      const values = dynCols
+        ? dynCols.map((c) => extractDynamicFieldValue(events[i], c))
+        : extractLedgerRow(events[i]);
+      const sevStyle = priorityColIdx >= 0 ? resolveXlsxSeverityStyle(values[priorityColIdx], isZebra) : baseStyle;
 
       const cells = values.map((val, idx) =>
-        buildXlsxInlineCell(idx + 1, rowNum, val, idx === 1 ? sevStyle : baseStyle)
+        buildXlsxInlineCell(idx + 1, rowNum, val, idx === priorityColIdx ? sevStyle : baseStyle)
       );
       rowsXml.push(`<row r="${rowNum}" ht="18" customHeight="1">${cells.join('')}</row>`);
     }
   }
 
-  const colsXml = XLSX_COL_WIDTHS.map(
+  const colsXml = activeWidths.map(
     (w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`
   ).join('');
 
@@ -756,16 +840,17 @@ const PDF_COLORS = Object.freeze({
 
 // Column layout summing to exact 786 pt printable width
 const PDF_COLUMNS = Object.freeze([
-  { key: 'severity', label: 'Severity', width: 48 },
-  { key: 'state', label: 'State', width: 66 },
-  { key: 'ruleName', label: 'Rule Name', width: 108 },
-  { key: 'tagName', label: 'Tag Name', width: 92 },
-  { key: 'device', label: 'Device', width: 72 },
-  { key: 'valCond', label: 'Value / Cond', width: 76 },
-  { key: 'raised', label: 'Raised (UTC)', width: 84 },
-  { key: 'cleared', label: 'Cleared (UTC)', width: 84 },
-  { key: 'duration', label: 'Duration', width: 46 },
-  { key: 'ackNote', label: 'Ack / Audit Note', width: 110 },
+  { key: 'severity', label: 'Priority', width: 44 },
+  { key: 'typeClass', label: 'Type / Class', width: 84 },
+  { key: 'state', label: 'State', width: 60 },
+  { key: 'ruleName', label: 'Alarm Name', width: 96 },
+  { key: 'tagName', label: 'Tag Name', width: 80 },
+  { key: 'device', label: 'Device', width: 64 },
+  { key: 'valCond', label: 'Value / Cond', width: 70 },
+  { key: 'raised', label: 'Raised (UTC)', width: 76 },
+  { key: 'cleared', label: 'Cleared (UTC)', width: 76 },
+  { key: 'duration', label: 'Duration', width: 42 },
+  { key: 'ackNote', label: 'Ack / Audit Note', width: 94 },
 ]);
 
 /**
@@ -906,10 +991,14 @@ function extractPdfRow(ev) {
   else if (ackComment) ackNote = ackComment;
   else if (shelveComment) ackNote = `Shelved: ${shelveComment}`;
 
+  const typeLabel = formatAlarmTypeLabel(rec.alarmType);
+  const classLabel = String(rec.alarmClassName || rec.alarmClass || 'Error').trim() || 'Error';
+
   return {
-    severity: String(rec.severity || '').trim().toUpperCase() || '-',
+    severity: String(rec.priority || rec.severity || '').trim().toUpperCase() || '-',
+    typeClass: `${typeLabel} / ${classLabel}`,
     state: String(rec.state || '').trim() || '-',
-    ruleName: String(rec.ruleName || '').trim() || '-',
+    ruleName: String(rec.alarmName || rec.ruleName || '').trim() || '-',
     tagName: String(rec.tagName || '').trim() || '-',
     device: String(rec.deviceName || rec.deviceId || '').trim() || '-',
     valCond,
@@ -964,7 +1053,7 @@ function pushPdfText(cmds, text, x, y, fontKey, fontSize, color) {
 /**
  * Render the repeated table column header strip at topY and return bottom Y.
  */
-function drawPdfTableHeader(cmds, topY) {
+function drawPdfTableHeader(cmds, topY, pdfCols = PDF_COLUMNS) {
   const headerH = 19;
   const bottomY = topY - headerH;
   pushPdfRect(cmds, PDF_MARGIN_X, bottomY, PDF_CONTENT_W, headerH, PDF_COLORS.stripBg, PDF_COLORS.gridStroke, 0.5);
@@ -972,8 +1061,8 @@ function drawPdfTableHeader(cmds, topY) {
 
   let x = PDF_MARGIN_X;
   const textY = bottomY + 6;
-  for (let i = 0; i < PDF_COLUMNS.length; i += 1) {
-    const col = PDF_COLUMNS[i];
+  for (let i = 0; i < pdfCols.length; i += 1) {
+    const col = pdfCols[i];
     if (i > 0) {
       pushPdfLine(cmds, x, bottomY, x, topY, PDF_COLORS.gridStroke, 0.4);
     }
@@ -1006,25 +1095,28 @@ function drawPdfFooter(cmds, { generatedAtIso, projectName, pageNum, totalPages 
 /**
  * Render a single alarm event row in the PDF table.
  */
-function drawPdfEventRow(cmds, ev, topY, rowH, isZebra) {
+function drawPdfEventRow(cmds, ev, topY, rowH, isZebra, pdfCols = PDF_COLUMNS, isDynamic = false) {
   const bottomY = topY - rowH;
   const bg = isZebra ? PDF_COLORS.zebraBg : PDF_COLORS.whiteBg;
   pushPdfRect(cmds, PDF_MARGIN_X, bottomY, PDF_CONTENT_W, rowH, bg, PDF_COLORS.gridStroke, 0.35);
 
-  const row = extractPdfRow(ev);
+  const row = isDynamic ? null : extractPdfRow(ev);
   let x = PDF_MARGIN_X;
   const textY = bottomY + 5.5;
   const fontSize = 7;
 
-  for (let i = 0; i < PDF_COLUMNS.length; i += 1) {
-    const col = PDF_COLUMNS[i];
+  for (let i = 0; i < pdfCols.length; i += 1) {
+    const col = pdfCols[i];
     if (i > 0) {
       pushPdfLine(cmds, x, bottomY, x, topY, PDF_COLORS.gridStroke, 0.3);
     }
-    const isSeverityCol = col.key === 'severity';
+    const rawCellVal = isDynamic
+      ? extractDynamicFieldValue(ev, col, { compactUtc: true })
+      : row[col.key];
+    const isSeverityCol = col.key === 'severity' || col.key === 'priority';
     const fontKey = isSeverityCol ? 'F2' : 'F1';
-    const color = isSeverityCol ? resolvePdfSeverityColor(row.severity) : PDF_COLORS.textPrimary;
-    const text = fitPdfText(row[col.key], col.width - 6, fontSize, isSeverityCol);
+    const color = isSeverityCol ? resolvePdfSeverityColor(rawCellVal) : PDF_COLORS.textPrimary;
+    const text = fitPdfText(rawCellVal, col.width - 6, fontSize, isSeverityCol);
     pushPdfText(cmds, text, x + 3, textY, fontKey, fontSize, color);
     x += col.width;
   }
@@ -1126,6 +1218,20 @@ function assemblePdf14Binary(pageStreams) {
 export function buildAlarmReportPdf(payload = {}) {
   const { title, projectName, generatedAtIso, filterSummary, summary, events } =
     normalizeReportPayload(payload);
+  const dynCols = resolveDynamicColumns(payload.columns);
+  const activePdfCols = dynCols
+    ? (() => {
+        const widths = computePdfColumnWidths(dynCols, PDF_CONTENT_W);
+        return dynCols.map((c, idx) => ({
+          key: c.key,
+          label: c.label,
+          width: widths[idx],
+          kind: c.kind,
+          defaultValue: c.defaultValue,
+        }));
+      })()
+    : PDF_COLUMNS;
+  const isDynamicPdf = Boolean(dynCols);
 
   const rowH = 17;
   const headerH = 19;
@@ -1223,7 +1329,7 @@ export function buildAlarmReportPdf(payload = {}) {
     }
 
     // Table headers (repeated on every page)
-    let curY = drawPdfTableHeader(cmds, tableHeaderTopY);
+    let curY = drawPdfTableHeader(cmds, tableHeaderTopY, activePdfCols);
 
     if (page.items.length === 0) {
       const emptyH = 26;
@@ -1235,7 +1341,7 @@ export function buildAlarmReportPdf(payload = {}) {
     } else {
       for (let i = 0; i < page.items.length; i += 1) {
         const globalIdx = page.startIdx + i;
-        curY = drawPdfEventRow(cmds, page.items[i], curY, rowH, globalIdx % 2 === 1);
+        curY = drawPdfEventRow(cmds, page.items[i], curY, rowH, globalIdx % 2 === 1, activePdfCols, isDynamicPdf);
       }
     }
 

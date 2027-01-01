@@ -117,30 +117,36 @@ function loadProfileBundle(db, profileId) {
   const sourceCodeById = new Map(sources.map((s) => [s.id, s.source_code]));
   const pointCodeById = new Map(points.map((p) => [p.id, p.point_code]));
 
-  const valueDefs = db.prepare(`
-    SELECT v.device_profile_point_id, v.source_id, v.definition_code, v.definition_kind,
+  const valueDefsRaw = db.prepare(`
+    SELECT v.id, v.device_profile_point_id, v.source_id, v.definition_code, v.definition_kind,
            v.raw_value, v.bit_offset, v.bit_width, v.meaning, v.source_usage,
            v.source_row_number, v.source_field, v.evidence_text, v.verification_status, v.notes
     FROM device_point_value_definitions v
     JOIN device_profile_points pt ON pt.id = v.device_profile_point_id
     WHERE pt.device_model_profile_id = ?
     ORDER BY pt.point_code ASC, v.definition_code ASC
-  `).all(profileId).map((v) => ({
-    point_code: pointCodeById.get(v.device_profile_point_id) || '',
-    source_code: sourceCodeById.get(v.source_id) || '',
-    definition_code: v.definition_code,
-    definition_kind: v.definition_kind,
-    raw_value: v.raw_value,
-    bit_offset: v.bit_offset,
-    bit_width: v.bit_width,
-    meaning: v.meaning,
-    source_usage: v.source_usage,
-    source_row_number: v.source_row_number,
-    source_field: v.source_field,
-    evidence_text: v.evidence_text,
-    verification_status: v.verification_status,
-    notes: v.notes,
-  }));
+  `).all(profileId);
+  const valueDefKeyById = new Map();
+  const valueDefs = valueDefsRaw.map((v) => {
+    const ptCode = pointCodeById.get(v.device_profile_point_id) || '';
+    valueDefKeyById.set(v.id, `${ptCode}::${v.definition_code}`);
+    return {
+      point_code: ptCode,
+      source_code: sourceCodeById.get(v.source_id) || '',
+      definition_code: v.definition_code,
+      definition_kind: v.definition_kind,
+      raw_value: v.raw_value,
+      bit_offset: v.bit_offset,
+      bit_width: v.bit_width,
+      meaning: v.meaning,
+      source_usage: v.source_usage,
+      source_row_number: v.source_row_number,
+      source_field: v.source_field,
+      evidence_text: v.evidence_text,
+      verification_status: v.verification_status,
+      notes: v.notes,
+    };
+  });
 
   const commands = db.prepare(`
     SELECT id, source_id, command_code, name, description, source_completeness, preconditions,
@@ -152,8 +158,10 @@ function loadProfileBundle(db, profileId) {
   const cmdCodeById = new Map(commands.map((c) => [c.id, c.command_code]));
 
   const commandSteps = db.prepare(`
-    SELECT s.device_profile_command_id, s.step_number, s.device_profile_point_id, s.action_kind,
-           s.raw_value, s.notes, s.source_row_number, s.evidence_text
+    SELECT s.device_profile_command_id, s.step_number, s.device_profile_point_id,
+           s.value_definition_id, s.source_id, s.step_kind, s.parameter_name,
+           s.value_domain, s.instruction, s.source_row_number, s.source_field,
+           s.evidence_text
     FROM device_profile_command_steps s
     JOIN device_profile_commands c ON c.id = s.device_profile_command_id
     WHERE c.device_model_profile_id = ?
@@ -162,10 +170,14 @@ function loadProfileBundle(db, profileId) {
     command_code: cmdCodeById.get(s.device_profile_command_id) || '',
     step_number: s.step_number,
     point_code: pointCodeById.get(s.device_profile_point_id) || '',
-    action_kind: s.action_kind,
-    raw_value: s.raw_value,
-    notes: s.notes,
+    value_definition_key: s.value_definition_id ? (valueDefKeyById.get(s.value_definition_id) || null) : null,
+    source_code: sourceCodeById.get(s.source_id) || '',
+    step_kind: s.step_kind,
+    parameter_name: s.parameter_name ?? null,
+    value_domain: s.value_domain ?? null,
+    instruction: s.instruction,
     source_row_number: s.source_row_number,
+    source_field: s.source_field,
     evidence_text: s.evidence_text,
   }));
 
@@ -546,12 +558,23 @@ export function createCatalogAdapter({ dataDir }) {
               .run(nk.supportStatus || 'unverified', nk.supportNotes ?? null, ts, dps.id);
 
             for (const sch of payload.importSchemas || []) {
-              db.prepare(`
-                INSERT INTO protocol_import_schemas(protocol_id, device_protocol_support_id, version, schema_definition, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(protocol_id, device_protocol_support_id, version) DO UPDATE SET
-                  schema_definition = excluded.schema_definition, updated_at = excluded.updated_at
-              `).run(proto.id, dps.id, Number(sch.version || 1), sch.schema_definition, ts, ts);
+              const ver = Number(sch.version || 1);
+              const existingSch = db.prepare(`
+                SELECT id FROM protocol_import_schemas
+                WHERE device_protocol_support_id = ? AND version = ?
+              `).get(dps.id, ver);
+              if (existingSch) {
+                db.prepare(`
+                  UPDATE protocol_import_schemas
+                  SET protocol_id = ?, schema_definition = ?, updated_at = ?
+                  WHERE id = ?
+                `).run(proto.id, sch.schema_definition, ts, existingSch.id);
+              } else {
+                db.prepare(`
+                  INSERT INTO protocol_import_schemas(protocol_id, device_protocol_support_id, version, schema_definition, created_at, updated_at)
+                  VALUES (?, ?, ?, ?, ?, ?)
+                `).run(proto.id, dps.id, ver, sch.schema_definition, ts, ts);
+              }
             }
 
             // Replace profile + child rows atomically by natural key
@@ -633,8 +656,8 @@ export function createCatalogAdapter({ dataDir }) {
             `);
             const insNm = db.prepare(`
               INSERT INTO native_point_mappings(
-                protocol_point_mapping_id, mapping_fields, display_address, identity_key, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?)
+                protocol_point_mapping_id, device_model_profile_id, mapping_fields, display_address, identity_key, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?)
             `);
             const insDf = db.prepare(`
               INSERT INTO device_profile_point_defaults(
@@ -665,7 +688,7 @@ export function createCatalogAdapter({ dataDir }) {
                     Number(pt.register_count ?? 1), pt.word_order ?? null, ts, ts,
                   );
                 } else if (pt.native_display_address !== null && pt.native_display_address !== undefined) {
-                  insNm.run(pmId, pt.native_mapping_fields || '{}', pt.native_display_address, pt.native_identity_key || pt.point_code, ts, ts);
+                  insNm.run(pmId, profileId, pt.native_mapping_fields || '{}', pt.native_display_address, pt.native_identity_key || pt.point_code, ts, ts);
                 }
               }
               if (pt.enabled_default !== null && pt.enabled_default !== undefined) {
@@ -677,6 +700,7 @@ export function createCatalogAdapter({ dataDir }) {
               }
             }
 
+            const valDefIdByKey = new Map();
             const insVal = db.prepare(`
               INSERT INTO device_point_value_definitions(
                 device_profile_point_id, source_id, definition_code, definition_kind,
@@ -688,12 +712,13 @@ export function createCatalogAdapter({ dataDir }) {
               const ptId = ptIdByCode.get(v.point_code);
               const srcId = srcIdByCode.get(v.source_code);
               if (!ptId || !srcId) continue;
-              insVal.run(
+              const vInfo = insVal.run(
                 ptId, srcId, v.definition_code, v.definition_kind, Number(v.raw_value),
                 v.bit_offset ?? null, v.bit_width ?? null, v.meaning, v.source_usage || 'documented',
                 Number(v.source_row_number || 0), v.source_field, v.evidence_text,
                 v.verification_status || 'unverified', v.notes ?? null, ts, ts,
               );
+              valDefIdByKey.set(`${v.point_code}::${v.definition_code}`, Number(vInfo.lastInsertRowid));
             }
 
             const cmdIdByCode = new Map();
@@ -717,19 +742,29 @@ export function createCatalogAdapter({ dataDir }) {
               cmdIdByCode.set(c.command_code, Number(info.lastInsertRowid));
             }
 
+            const firstSrcId = srcIdByCode.values().next().value || null;
             const insStep = db.prepare(`
               INSERT INTO device_profile_command_steps(
-                device_profile_command_id, step_number, device_profile_point_id, action_kind,
-                raw_value, notes, source_row_number, evidence_text, created_at, updated_at
-              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                device_profile_command_id, device_profile_point_id, value_definition_id, source_id,
+                step_number, step_kind, parameter_name, value_domain, instruction,
+                source_row_number, source_field, evidence_text, created_at, updated_at
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             `);
             for (const st of payload.commandSteps || []) {
               const cmdId = cmdIdByCode.get(st.command_code);
               const ptId = ptIdByCode.get(st.point_code);
-              if (!cmdId || !ptId) continue;
+              const srcId = srcIdByCode.get(st.source_code) || firstSrcId;
+              if (!cmdId || !ptId || !srcId) continue;
+              const valDefId = st.value_definition_key ? (valDefIdByKey.get(st.value_definition_key) ?? null) : null;
               insStep.run(
-                cmdId, Number(st.step_number), ptId, st.action_kind, st.raw_value ?? null,
-                st.notes ?? null, Number(st.source_row_number || 0), st.evidence_text, ts, ts,
+                cmdId, ptId, valDefId, srcId, Number(st.step_number),
+                st.step_kind || st.action_kind || 'review_requirement',
+                st.parameter_name ?? null, st.value_domain ?? null,
+                st.instruction || st.notes || '',
+                Number(st.source_row_number || 0),
+                st.source_field || 'command_step',
+                st.evidence_text || '',
+                ts, ts,
               );
             }
           } else if (payload.kind === 'comm') {

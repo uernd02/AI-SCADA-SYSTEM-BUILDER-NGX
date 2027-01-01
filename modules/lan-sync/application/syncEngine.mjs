@@ -127,98 +127,108 @@ export function createSyncEngine({
       const adapter = adapterMap.get(scope);
       if (!adapter) continue;
 
-      await ensureBaselineForScope(scope);
+      try {
+        await ensureBaselineForScope(scope);
 
-      if (!force && !(await adapter.hasLocalChangesSinceLastScan())) {
-        continue;
-      }
-
-      const currentDigests = await adapter.listEntityDigests();
-      const prevStates = stateStore.listEntityStatesByScope(scope);
-      const prevByKey = new Map(prevStates.map((s) => [s.entityKey, s]));
-
-      // 1. Detect Adds & Edits
-      for (const [entityKey, contentHash] of currentDigests.entries()) {
-        const prev = prevByKey.get(entityKey);
-        if (prev && !prev.isDeleted && prev.contentHash === contentHash) {
+        if (!force && !(await adapter.hasLocalChangesSinceLastScan())) {
           continue;
         }
-        const exported = await adapter.exportEntity(entityKey);
-        if (!exported) continue;
 
-        const opId = randomUUID();
-        const hlcTs = hlc.now();
-        const payloadGzB64 = compressPayloadToB64(exported);
+        const currentDigests = await adapter.listEntityDigests();
+        const prevStates = stateStore.listEntityStatesByScope(scope);
+        const prevByKey = new Map(prevStates.map((s) => [s.entityKey, s]));
 
-        stateStore.upsertEntityState({
-          scope,
-          entityKey,
-          contentHash,
-          lastHlcTs: hlcTs,
-          originNodeId: cfg.nodeId,
-          isDeleted: false,
-        });
-        const rec = stateStore.recordOp({
-          opId,
-          originNodeId: cfg.nodeId,
-          scope,
-          entityKey,
-          opType: OP_TYPES.UPSERT,
-          hlcTs,
-          contentHash,
-          payloadGzB64,
-        });
-        createdOps.push({
-          seq: rec.seq,
-          opId,
-          originNodeId: cfg.nodeId,
-          scope,
-          entityKey,
-          opType: OP_TYPES.UPSERT,
-          hlcTs,
-          contentHash,
-          payloadGzB64,
-        });
-      }
+        // 1. Detect Adds & Edits
+        for (const [entityKey, contentHash] of currentDigests.entries()) {
+          const prev = prevByKey.get(entityKey);
+          if (prev && !prev.isDeleted && prev.contentHash === contentHash) {
+            continue;
+          }
+          let exported = null;
+          try {
+            exported = await adapter.exportEntity(entityKey);
+          } catch (err) {
+            logAudit('ERROR', 'LOCAL_EXPORT_ERR', null, `${scope}:${entityKey} -> ${err?.message || err}`);
+            continue;
+          }
+          if (!exported) continue;
 
-      // 2. Detect Deletes (tombstone creation)
-      for (const prev of prevStates) {
-        if (prev.isDeleted) continue;
-        if (currentDigests.has(prev.entityKey)) continue;
+          const opId = randomUUID();
+          const hlcTs = hlc.now();
+          const payloadGzB64 = compressPayloadToB64(exported);
 
-        const opId = randomUUID();
-        const hlcTs = hlc.now();
-        const deleteHash = prev.contentHash;
+          stateStore.upsertEntityState({
+            scope,
+            entityKey,
+            contentHash,
+            lastHlcTs: hlcTs,
+            originNodeId: cfg.nodeId,
+            isDeleted: false,
+          });
+          const rec = stateStore.recordOp({
+            opId,
+            originNodeId: cfg.nodeId,
+            scope,
+            entityKey,
+            opType: OP_TYPES.UPSERT,
+            hlcTs,
+            contentHash,
+            payloadGzB64,
+          });
+          createdOps.push({
+            seq: rec.seq,
+            opId,
+            originNodeId: cfg.nodeId,
+            scope,
+            entityKey,
+            opType: OP_TYPES.UPSERT,
+            hlcTs,
+            contentHash,
+            payloadGzB64,
+          });
+        }
 
-        stateStore.upsertEntityState({
-          scope,
-          entityKey: prev.entityKey,
-          contentHash: deleteHash,
-          lastHlcTs: hlcTs,
-          originNodeId: cfg.nodeId,
-          isDeleted: true,
-        });
-        const rec = stateStore.recordOp({
-          opId,
-          originNodeId: cfg.nodeId,
-          scope,
-          entityKey: prev.entityKey,
-          opType: OP_TYPES.DELETE,
-          hlcTs,
-          contentHash: deleteHash,
-          payloadGzB64: null,
-        });
-        createdOps.push({
-          seq: rec.seq,
-          opId,
-          originNodeId: cfg.nodeId,
-          scope,
-          entityKey: prev.entityKey,
-          opType: OP_TYPES.DELETE,
-          hlcTs,
-          contentHash: deleteHash,
-          payloadGzB64: null,
-        });
+        // 2. Detect Deletes (tombstone creation)
+        for (const prev of prevStates) {
+          if (prev.isDeleted) continue;
+          if (currentDigests.has(prev.entityKey)) continue;
+
+          const opId = randomUUID();
+          const hlcTs = hlc.now();
+          const deleteHash = prev.contentHash;
+
+          stateStore.upsertEntityState({
+            scope,
+            entityKey: prev.entityKey,
+            contentHash: deleteHash,
+            lastHlcTs: hlcTs,
+            originNodeId: cfg.nodeId,
+            isDeleted: true,
+          });
+          const rec = stateStore.recordOp({
+            opId,
+            originNodeId: cfg.nodeId,
+            scope,
+            entityKey: prev.entityKey,
+            opType: OP_TYPES.DELETE,
+            hlcTs,
+            contentHash: deleteHash,
+            payloadGzB64: null,
+          });
+          createdOps.push({
+            seq: rec.seq,
+            opId,
+            originNodeId: cfg.nodeId,
+            scope,
+            entityKey: prev.entityKey,
+            opType: OP_TYPES.DELETE,
+            hlcTs,
+            contentHash: deleteHash,
+            payloadGzB64: null,
+          });
+        }
+      } catch (err) {
+        logAudit('ERROR', 'LOCAL_SCAN_ERR', null, `Scope ${scope} scan failed: ${err?.message || err}`);
       }
     }
 

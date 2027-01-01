@@ -82,7 +82,9 @@ function readMultiParam(params, ...keys) {
 function extractEventFilterParams(params, defaultState = 'active') {
   return {
     state: params.get('state') || defaultState,
-    severity: params.get('severity') || '',
+    severity: params.get('priority') || params.get('severity') || '',
+    alarmType: params.get('alarmType') || '',
+    alarmClass: params.get('alarmClass') || '',
     q: params.get('q') || '',
     deviceIds: readMultiParam(params, 'deviceIds', 'devices', 'deviceId'),
     tags: readMultiParam(params, 'tags', 'tagNames', 'tag'),
@@ -230,23 +232,94 @@ export function createAlarmsHttpHandler(service) {
       return true;
     }
 
-    // GET /events/export (CSV, XLSX, PDF)
-    if (cleanPath === '/events/export') {
-      if (method !== 'GET') {
+    // GET /report-templates & POST /report-templates
+    if (cleanPath === '/report-templates') {
+      if (method === 'GET') {
+        const projectId = resolveProjectId(url, null, ctx);
+        const result = service.listReportTemplates(projectId);
+        sendJson(res, 200, { ok: true, ...result });
+        return true;
+      }
+
+      if (method === 'POST') {
+        assertOperatorOrHigherForAlarmAction(req, 'save alarm report templates');
+        const body = await readJsonBody(req);
+        const projectId = resolveProjectId(url, body, ctx);
+        const result = service.saveReportTemplate(projectId, body, {
+          actor: resolveActor(req, body),
+        });
+        sendJson(res, 201, { ok: true, ...result });
+        return true;
+      }
+
+      sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
+      return true;
+    }
+
+    // DELETE /report-templates/:templateId
+    const tplMatch = cleanPath.match(/^\/report-templates\/([^/]+)$/);
+    if (tplMatch) {
+      if (method !== 'DELETE') {
         sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
         return true;
       }
+      assertOperatorOrHigherForAlarmAction(req, 'delete alarm report templates');
+      const templateId = decodeURIComponent(tplMatch[1]);
       const projectId = resolveProjectId(url, null, ctx);
-      const params = url.searchParams;
-      const { filename, mimeType, buffer } = await service.exportReport(projectId, {
-        format: params.get('format') || 'csv',
-        title: params.get('title') || '',
-        ...extractEventFilterParams(params, 'history'),
-        deviceFilter,
+      const result = service.deleteReportTemplate(projectId, templateId, {
+        actor: resolveActor(req, { actor: url.searchParams.get('actor') || '' }),
       });
-      sendText(res, 200, mimeType, buffer, {
-        'Content-Disposition': `attachment; filename="${filename}"`,
-      });
+      sendJson(res, 200, { ok: true, ...result });
+      return true;
+    }
+
+    // GET & POST /events/export (CSV, XLSX, PDF — supports Auto and Manual dynamic columns)
+    if (cleanPath === '/events/export') {
+      if (method === 'GET') {
+        const projectId = resolveProjectId(url, null, ctx);
+        const params = url.searchParams;
+        const { filename, mimeType, buffer } = await service.exportReport(projectId, {
+          format: params.get('format') || 'csv',
+          title: params.get('title') || '',
+          reportMode: params.get('reportMode') || 'auto',
+          columns: params.get('columns') || null,
+          templateId: params.get('templateId') || '',
+          ...extractEventFilterParams(params, 'history'),
+          deviceFilter,
+        });
+        sendText(res, 200, mimeType, buffer, {
+          'Content-Disposition': `attachment; filename="${filename}"`,
+        });
+        return true;
+      }
+
+      if (method === 'POST') {
+        const body = await readJsonBody(req);
+        const projectId = resolveProjectId(url, body, ctx);
+        const { filename, mimeType, buffer } = await service.exportReport(projectId, {
+          format: body?.format || 'csv',
+          title: body?.title || '',
+          reportMode: body?.reportMode || 'auto',
+          columns: body?.columns ?? null,
+          templateId: body?.templateId || '',
+          state: body?.state || 'history',
+          severity: body?.priority || body?.severity || '',
+          alarmType: body?.alarmType || '',
+          alarmClass: body?.alarmClass || '',
+          q: body?.q || '',
+          deviceIds: Array.isArray(body?.deviceIds) ? body.deviceIds : (body?.deviceIds || ''),
+          tags: Array.isArray(body?.tags) ? body.tags : (body?.tags || ''),
+          fromMs: body?.fromMs ?? '',
+          toMs: body?.toMs ?? '',
+          deviceFilter,
+        });
+        sendText(res, 200, mimeType, buffer, {
+          'Content-Disposition': `attachment; filename="${filename}"`,
+        });
+        return true;
+      }
+
+      sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
       return true;
     }
 
@@ -368,6 +441,47 @@ export function createAlarmsHttpHandler(service) {
       return true;
     }
 
+    // GET /classes & POST /classes (Alarm Classes: built-in Error/Warning/Ack/Unack + custom)
+    if (cleanPath === '/classes') {
+      if (method === 'GET') {
+        const projectId = resolveProjectId(url, null, ctx);
+        const result = service.listAlarmClasses(projectId);
+        sendJson(res, 200, { ok: true, ...result });
+        return true;
+      }
+
+      if (method === 'POST') {
+        assertEngineerOrAdminForAlarmRules(req);
+        const body = await readJsonBody(req);
+        const projectId = resolveProjectId(url, body, ctx);
+        const result = service.createAlarmClass(projectId, body, {
+          actor: resolveActor(req, body),
+        });
+        sendJson(res, 201, { ok: true, ...result });
+        return true;
+      }
+
+      sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
+      return true;
+    }
+
+    // DELETE /classes/:classId
+    const classMatch = cleanPath.match(/^\/classes\/([^/]+)$/);
+    if (classMatch) {
+      if (method !== 'DELETE') {
+        sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
+        return true;
+      }
+      assertEngineerOrAdminForAlarmRules(req);
+      const classId = decodeURIComponent(classMatch[1]);
+      const projectId = resolveProjectId(url, null, ctx);
+      const result = service.deleteAlarmClass(projectId, classId, {
+        actor: resolveActor(req, { actor: url.searchParams.get('actor') || '' }),
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return true;
+    }
+
     // GET /rules & POST /rules
     if (cleanPath === '/rules') {
       if (method === 'GET') {
@@ -376,7 +490,9 @@ export function createAlarmsHttpHandler(service) {
         const { page, limit } = parsePagination(url, { defaultLimit: 100, maxLimit: 1000 });
         const result = await service.listRules(projectId, {
           q: params.get('q') || '',
-          severity: params.get('severity') || '',
+          severity: params.get('priority') || params.get('severity') || '',
+          alarmType: params.get('alarmType') || '',
+          alarmClass: params.get('alarmClass') || '',
           enabled: params.get('enabled') || '',
           page,
           limit,

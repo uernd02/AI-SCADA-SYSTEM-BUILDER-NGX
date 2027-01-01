@@ -7,6 +7,22 @@ import {
   REPORT_FORMATS,
   sanitizeReportTitle,
 } from './reportDomain.js';
+import {
+  BUILTIN_ALARM_CLASSES_UI,
+  renderAddAlarmClassModalBodyHtml,
+  renderAlarmClassChip,
+  renderAlarmClassOptionsHtml,
+  renderAlarmTypeChip,
+  renderAlarmTypeOptionsHtml,
+  renderPriorityChip,
+} from './presentation/alarmTaxonomyUi.js';
+import {
+  getDefaultManualReportColumns,
+  REPORT_FIELD_CATALOG,
+  renderDynamicPreviewHeaderHtml,
+  renderDynamicPreviewRowsHtml,
+  renderDynamicReportPanelHtml,
+} from './presentation/dynamicReportUi.js';
 
 const paneStates = new WeakMap();
 const NUMERIC_TYPES = new Set(['uint16', 'int16', 'uint32', 'int32', 'float32', 'float64', 'number']);
@@ -117,11 +133,7 @@ function extractDownloadFilename(contentDisposition, fallbackName) {
 }
 
 function severityChip(sev) {
-  const s = String(sev || 'high').toLowerCase();
-  if (s === 'critical') return '<span class="chip crit">CRITICAL</span>';
-  if (s === 'high') return '<span class="chip warn">HIGH</span>';
-  if (s === 'medium') return '<span class="chip cyan">MEDIUM</span>';
-  return '<span class="chip">LOW</span>';
+  return renderPriorityChip(sev);
 }
 
 function stateChip(state, shelvedUntilMs) {
@@ -304,8 +316,136 @@ function ensureScopedStyles(pane) {
     .alm-act-row { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
     .alm-audit-note { font-size: 10.5px; color: var(--text-secondary); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .alm-check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-primary); cursor: pointer; }
+    .alm-chip-info {
+      color: var(--flow-cyan-muted, #1d4ed8);
+      background: rgba(37, 99, 235, 0.12);
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+    .alm-chip-purple {
+      color: #6d28d9;
+      background: rgba(124, 58, 237, 0.12);
+      border-color: rgba(124, 58, 237, 0.35);
+    }
+    .alm-class-input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .alm-class-input-row .tb-select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .alm-class-add-btn {
+      flex: 0 0 28px;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .alm-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(15, 23, 42, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .alm-modal-backdrop.open { display: flex; }
+    .alm-modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xs);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .alm-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--bg-rail);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .alm-modal-body {
+      padding: 12px;
+    }
+    .alm-feedback.show { display: block; }
+    .alm-dyn-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 7px 10px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .alm-dyn-panel {
+      padding: 10px;
+      background: var(--bg-panel, var(--bg-elevated));
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .alm-dyn-tpl-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .alm-dyn-subhead {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .alm-dyn-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .alm-dyn-pill {
+      padding: 3px 8px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .alm-dyn-pill:hover {
+      border-color: var(--border-focus);
+      color: var(--text-primary);
+    }
+    .alm-dyn-pill.active {
+      background: rgba(37, 99, 235, 0.12);
+      border-color: var(--flow-cyan, #2563eb);
+      color: var(--flow-cyan-muted, #1d4ed8);
+      font-weight: 600;
+    }
+    .alm-dyn-blank-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .alm-dyn-col-table td, .alm-dyn-col-table th { vertical-align: middle; }
 
-    /* WinCC Industrial Multi-Select Popover */
+    /* Industrial Multi-Select Popover */
     .alm-ms { position: relative; width: 100%; }
     .alm-ms-trigger {
       width: 100%;
@@ -604,10 +744,21 @@ export async function renderModule(pane, ctx = {}) {
     projectTagsLoaded: false,
     projectDevices: [],
     projectTags: [],
+    alarmClasses: BUILTIN_ALARM_CLASSES_UI.map((c) => ({ ...c })),
+    classModalOpen: false,
+    classModalBusy: false,
+    classModalError: '',
+    reportMode: 'auto', // 'auto' | 'manual'
+    reportColumns: getDefaultManualReportColumns(),
+    reportTemplates: [],
+    selectedReportTemplateId: '',
+    reportTemplateNameInput: '',
+    reportDesignerError: '',
+    reportDesignerBusy: false,
     editingRuleId: null,
     selectedRuleIds: new Set(),
-    activeQuery: { q: '', severity: '', page: 1, limit: 50 },
-    rulesQuery: { q: '', severity: '', enabled: '', page: 1, limit: 100 },
+    activeQuery: { q: '', severity: '', alarmType: '', alarmClass: '', page: 1, limit: 50 },
+    rulesQuery: { q: '', severity: '', alarmType: '', alarmClass: '', enabled: '', page: 1, limit: 100 },
     historyDraft: {
       deviceIds: new Set(),
       tags: new Set(),
@@ -615,6 +766,8 @@ export async function renderModule(pane, ctx = {}) {
       toLocal: '',
       q: '',
       severity: '',
+      alarmType: '',
+      alarmClass: '',
       state: 'history',
       limit: 50,
     },
@@ -625,6 +778,8 @@ export async function renderModule(pane, ctx = {}) {
       toMs: null,
       q: '',
       severity: '',
+      alarmType: '',
+      alarmClass: '',
       state: 'history',
       page: 1,
       limit: 50,
@@ -658,12 +813,12 @@ export async function renderModule(pane, ctx = {}) {
           <span>ISA-18.2 Alarms</span>
           <span class="chip" data-alm-proj-chip>${escHtml(projectName || projectId || 'No Project')}</span>
         </div>
-        <div class="view-sub">Real-time deadband &amp; on-delay alarm evaluation, audited Ack/Shelve, rule authoring, and exportable history reports</div>
+        <div class="view-sub">Real-time on-delay alarm evaluation, audited Ack/Shelve, alarm authoring, and exportable history reports</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <div class="seg-group" role="tablist" aria-label="Alarm views">
           <button type="button" class="seg-btn active" data-alm-tab="active">Active Triggered (<span data-alm-tab-active-cnt>0</span>)</button>
-          <button type="button" class="seg-btn" data-alm-tab="rules">Alarm Rules (<span data-alm-tab-rules-cnt>0</span>)</button>
+          <button type="button" class="seg-btn" data-alm-tab="rules">Alarms (<span data-alm-tab-rules-cnt>0</span>)</button>
           <button type="button" class="seg-btn" data-alm-tab="history">Alarm History (<span data-alm-tab-hist-cnt>0</span>)</button>
         </div>
         <div class="alm-live-controls">
@@ -698,22 +853,30 @@ export async function renderModule(pane, ctx = {}) {
           <input type="text" class="input alm-comment-input" data-alm-comment placeholder="Enter mandatory operator audit comment before clicking Ack or Shelve…" />
         </div>
         <div class="alm-toolbar">
-          <input type="search" class="input alm-search" data-alm-act-q placeholder="Search rule, tag, device…" />
-          <select class="tb-select" data-alm-act-sev aria-label="Filter severity">
-            <option value="">All Severities</option>
+          <input type="search" class="input alm-search" data-alm-act-q placeholder="Search alarm name, tag, device…" />
+          <select class="tb-select" data-alm-act-sev aria-label="Filter priority">
+            <option value="">All Priorities</option>
             <option value="critical">Critical</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
             <option value="low">Low</option>
+          </select>
+          <select class="tb-select" data-alm-act-type aria-label="Filter alarm type">
+            ${renderAlarmTypeOptionsHtml('', { includeAllLabel: 'All Types' })}
+          </select>
+          <select class="tb-select" data-alm-act-class aria-label="Filter alarm class">
+            ${renderAlarmClassOptionsHtml(BUILTIN_ALARM_CLASSES_UI, '', { includeAllLabel: 'All Classes' })}
           </select>
         </div>
         <div class="table-wrap">
           <table class="data-table compact">
             <thead>
               <tr>
-                <th>Severity</th>
+                <th>Priority</th>
+                <th>Type</th>
+                <th>Class</th>
                 <th>State</th>
-                <th>Rule / Message</th>
+                <th>Alarm Name</th>
                 <th>Tag Name</th>
                 <th>Device</th>
                 <th class="num-col">Live / Trigger</th>
@@ -724,7 +887,7 @@ export async function renderModule(pane, ctx = {}) {
               </tr>
             </thead>
             <tbody data-alm-act-body>
-              <tr><td colspan="10"><div class="alm-empty">Loading active alarms…</div></td></tr>
+              <tr><td colspan="12"><div class="alm-empty">Loading active alarms…</div></td></tr>
             </tbody>
           </table>
         </div>
@@ -739,16 +902,44 @@ export async function renderModule(pane, ctx = {}) {
       </section>
     </div>
 
-    <!-- TAB 2: ALARM RULES SETUP -->
+    <!-- TAB 2: ALARM CONFIGURATION -->
     <div class="alm-tab-pane" data-alm-pane="rules">
       <section class="panel">
         <div class="panel-head">
-          <span class="pane-title" data-alm-form-title>Author Alarm Rule (Draft by Default)</span>
+          <span class="pane-title" data-alm-form-title>Author Alarm (Draft by Default)</span>
           <button type="button" class="btn sm" data-alm-reload-tags>Reload Project Tags</button>
         </div>
         <div class="panel-body">
           <form data-alm-rule-form>
             <div class="alm-form-grid">
+              <div class="alm-field">
+                <label>Alarm Name</label>
+                <input type="text" class="input" data-alm-f-name placeholder="e.g. Chiller Supply High Temp" />
+              </div>
+              <div class="alm-field">
+                <label>Alarm Type</label>
+                <select class="tb-select" data-alm-f-type>
+                  ${renderAlarmTypeOptionsHtml('analog')}
+                </select>
+              </div>
+              <div class="alm-field">
+                <label>Alarm Class</label>
+                <div class="alm-class-input-row">
+                  <select class="tb-select" data-alm-f-class>
+                    ${renderAlarmClassOptionsHtml(BUILTIN_ALARM_CLASSES_UI, 'error')}
+                  </select>
+                  <button type="button" class="btn sm alm-class-add-btn" data-alm-open-add-class title="Add or manage custom Alarm Classes" aria-label="Add custom alarm class">+</button>
+                </div>
+              </div>
+              <div class="alm-field">
+                <label>Priority</label>
+                <select class="tb-select" data-alm-f-sev>
+                  <option value="critical">Critical</option>
+                  <option value="high" selected>High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+              </div>
               <div class="alm-field">
                 <label>Device</label>
                 <select class="tb-select" data-alm-f-device>
@@ -777,25 +968,8 @@ export async function renderModule(pane, ctx = {}) {
                 <input type="text" class="input num" data-alm-f-threshold placeholder="e.g. 85 or true" required />
               </div>
               <div class="alm-field">
-                <label>Severity</label>
-                <select class="tb-select" data-alm-f-sev>
-                  <option value="critical">Critical</option>
-                  <option value="high" selected>High</option>
-                  <option value="medium">Medium</option>
-                  <option value="low">Low</option>
-                </select>
-              </div>
-              <div class="alm-field">
-                <label>Deadband (Clear Hysteresis)</label>
-                <input type="number" step="any" min="0" class="input num" data-alm-f-deadband value="0" />
-              </div>
-              <div class="alm-field">
                 <label>On-Delay (Seconds)</label>
                 <input type="number" step="any" min="0" class="input num" data-alm-f-delay value="0" />
-              </div>
-              <div class="alm-field">
-                <label>Rule Name / Alarm Message</label>
-                <input type="text" class="input" data-alm-f-name placeholder="e.g. Chiller Supply High Temp" />
               </div>
             </div>
             <div class="alm-form-foot">
@@ -808,7 +982,7 @@ export async function renderModule(pane, ctx = {}) {
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
                 <button type="button" class="btn" data-alm-f-cancel style="display:none;">Cancel Edit</button>
-                <button type="submit" class="btn primary" data-alm-f-submit>Create Rule (Draft)</button>
+                <button type="submit" class="btn primary" data-alm-f-submit>Create Alarm (Draft)</button>
               </div>
             </div>
           </form>
@@ -817,17 +991,23 @@ export async function renderModule(pane, ctx = {}) {
 
       <section class="panel">
         <div class="panel-head">
-          <span class="pane-title">Configured Alarm Rules</span>
-          <span class="chip" data-alm-rules-range>Showing 0–0 of 0 rules</span>
+          <span class="pane-title">Configured Alarms</span>
+          <span class="chip" data-alm-rules-range>Showing 0–0 of 0 alarms</span>
         </div>
         <div class="alm-toolbar">
-          <input type="search" class="input alm-search" data-alm-rl-q placeholder="Search rule name or tag…" />
-          <select class="tb-select" data-alm-rl-sev>
-            <option value="">All Severities</option>
+          <input type="search" class="input alm-search" data-alm-rl-q placeholder="Search alarm name or tag…" />
+          <select class="tb-select" data-alm-rl-sev aria-label="Filter priority">
+            <option value="">All Priorities</option>
             <option value="critical">Critical</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
             <option value="low">Low</option>
+          </select>
+          <select class="tb-select" data-alm-rl-type aria-label="Filter alarm type">
+            ${renderAlarmTypeOptionsHtml('', { includeAllLabel: 'All Types' })}
+          </select>
+          <select class="tb-select" data-alm-rl-class aria-label="Filter alarm class">
+            ${renderAlarmClassOptionsHtml(BUILTIN_ALARM_CLASSES_UI, '', { includeAllLabel: 'All Classes' })}
           </select>
           <select class="tb-select" data-alm-rl-enabled>
             <option value="">All Status</option>
@@ -841,10 +1021,12 @@ export async function renderModule(pane, ctx = {}) {
           <table class="data-table compact">
             <thead>
               <tr>
-                <th style="width:28px;text-align:center;"><input type="checkbox" data-alm-select-all aria-label="Select all visible rules" /></th>
+                <th style="width:28px;text-align:center;"><input type="checkbox" data-alm-select-all aria-label="Select all visible alarms" /></th>
                 <th>Status</th>
-                <th>Severity</th>
-                <th>Rule Name / Message</th>
+                <th>Priority</th>
+                <th>Type</th>
+                <th>Class</th>
+                <th>Alarm Name</th>
                 <th>Tag Name</th>
                 <th>Condition</th>
                 <th class="num-col">On-Delay</th>
@@ -853,12 +1035,12 @@ export async function renderModule(pane, ctx = {}) {
               </tr>
             </thead>
             <tbody data-alm-rl-body>
-              <tr><td colspan="9"><div class="alm-empty">Loading alarm rules…</div></td></tr>
+              <tr><td colspan="11"><div class="alm-empty">Loading alarms…</div></td></tr>
             </tbody>
           </table>
         </div>
         <div class="alm-pager">
-          <span data-alm-rl-pager-info>Showing 0–0 of 0 rules</span>
+          <span data-alm-rl-pager-info>Showing 0–0 of 0 alarms</span>
           <div class="alm-pager-btns">
             <button type="button" class="btn sm" data-alm-rl-prev disabled>Prev</button>
             <span class="num" data-alm-rl-page>Page 1 / 1</span>
@@ -945,18 +1127,34 @@ export async function renderModule(pane, ctx = {}) {
             <!-- Search -->
             <div class="alm-field">
               <label for="almHistSearch">Search</label>
-              <input id="almHistSearch" type="search" class="input" data-alm-h-q placeholder="Rule, tag, device, audit comment…" />
+              <input id="almHistSearch" type="search" class="input" data-alm-h-q placeholder="Alarm name, tag, device, audit comment…" />
             </div>
 
-            <!-- Severity -->
+            <!-- Priority -->
             <div class="alm-field">
-              <label for="almHistSev">Severity</label>
+              <label for="almHistSev">Priority</label>
               <select id="almHistSev" class="tb-select" data-alm-h-sev>
-                <option value="">All Severities</option>
+                <option value="">All Priorities</option>
                 <option value="critical">Critical</option>
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
                 <option value="low">Low</option>
+              </select>
+            </div>
+
+            <!-- Alarm Type -->
+            <div class="alm-field">
+              <label for="almHistType">Alarm Type</label>
+              <select id="almHistType" class="tb-select" data-alm-h-type>
+                ${renderAlarmTypeOptionsHtml('', { includeAllLabel: 'All Types' })}
+              </select>
+            </div>
+
+            <!-- Alarm Class -->
+            <div class="alm-field">
+              <label for="almHistClass">Alarm Class</label>
+              <select id="almHistClass" class="tb-select" data-alm-h-class>
+                ${renderAlarmClassOptionsHtml(BUILTIN_ALARM_CLASSES_UI, '', { includeAllLabel: 'All Classes' })}
               </select>
             </div>
 
@@ -1033,24 +1231,15 @@ export async function renderModule(pane, ctx = {}) {
           <div class="alm-report-chips" data-alm-h-scope-chips></div>
         </div>
 
+        <div data-alm-dyn-report-host></div>
+
         <div class="table-wrap">
           <table class="data-table compact">
-            <thead>
-              <tr>
-                <th>Raised</th>
-                <th>Cleared</th>
-                <th class="num-col">Duration</th>
-                <th>Severity</th>
-                <th>State</th>
-                <th>Rule / Message</th>
-                <th>Tag Name</th>
-                <th>Device</th>
-                <th class="num-col">Trigger vs Cond</th>
-                <th>Ack / Audit Comment</th>
-              </tr>
+            <thead data-alm-h-head>
+              ${renderDynamicPreviewHeaderHtml({ mode: 'auto', columns: [] })}
             </thead>
             <tbody data-alm-h-body>
-              <tr><td colspan="10"><div class="alm-empty">Loading alarm history…</div></td></tr>
+              <tr><td colspan="12"><div class="alm-empty">Loading alarm history…</div></td></tr>
             </tbody>
           </table>
         </div>
@@ -1063,6 +1252,17 @@ export async function renderModule(pane, ctx = {}) {
           </div>
         </div>
       </section>
+    </div>
+
+    <!-- Custom Alarm Class Modal (+ button) -->
+    <div class="alm-modal-backdrop" data-alm-class-modal aria-hidden="true">
+      <div class="alm-modal" role="dialog" aria-modal="true" aria-labelledby="almClassModalTitle">
+        <div class="alm-modal-head">
+          <span class="pane-title" id="almClassModalTitle">Manage Alarm Classes</span>
+          <button type="button" class="btn sm" data-alm-close-class-modal aria-label="Close">Close</button>
+        </div>
+        <div class="alm-modal-body" data-alm-class-modal-body></div>
+      </div>
     </div>
   `;
   pane.appendChild(root);
@@ -1088,6 +1288,8 @@ export async function renderModule(pane, ctx = {}) {
     activeRange: root.querySelector('[data-alm-active-range]'),
     actQ: root.querySelector('[data-alm-act-q]'),
     actSev: root.querySelector('[data-alm-act-sev]'),
+    actType: root.querySelector('[data-alm-act-type]'),
+    actClass: root.querySelector('[data-alm-act-class]'),
     actBody: root.querySelector('[data-alm-act-body]'),
     actPagerInfo: root.querySelector('[data-alm-act-pager-info]'),
     actPage: root.querySelector('[data-alm-act-page]'),
@@ -1103,7 +1305,9 @@ export async function renderModule(pane, ctx = {}) {
     fOp: root.querySelector('[data-alm-f-op]'),
     fThreshold: root.querySelector('[data-alm-f-threshold]'),
     fSev: root.querySelector('[data-alm-f-sev]'),
-    fDeadband: root.querySelector('[data-alm-f-deadband]'),
+    fType: root.querySelector('[data-alm-f-type]'),
+    fClass: root.querySelector('[data-alm-f-class]'),
+    openAddClassBtn: root.querySelector('[data-alm-open-add-class]'),
     fDelay: root.querySelector('[data-alm-f-delay]'),
     fName: root.querySelector('[data-alm-f-name]'),
     fAck: root.querySelector('[data-alm-f-ack]'),
@@ -1113,6 +1317,8 @@ export async function renderModule(pane, ctx = {}) {
     rulesRange: root.querySelector('[data-alm-rules-range]'),
     rlQ: root.querySelector('[data-alm-rl-q]'),
     rlSev: root.querySelector('[data-alm-rl-sev]'),
+    rlType: root.querySelector('[data-alm-rl-type]'),
+    rlClass: root.querySelector('[data-alm-rl-class]'),
     rlEnabled: root.querySelector('[data-alm-rl-enabled]'),
     bulkEnableBtn: root.querySelector('[data-alm-bulk-enable]'),
     bulkDisableBtn: root.querySelector('[data-alm-bulk-disable]'),
@@ -1149,8 +1355,13 @@ export async function renderModule(pane, ctx = {}) {
     hTo: root.querySelector('[data-alm-h-to]'),
     hQ: root.querySelector('[data-alm-h-q]'),
     hSev: root.querySelector('[data-alm-h-sev]'),
+    hType: root.querySelector('[data-alm-h-type]'),
+    hClass: root.querySelector('[data-alm-h-class]'),
     hState: root.querySelector('[data-alm-h-state]'),
     hLimit: root.querySelector('[data-alm-h-limit]'),
+    classModal: root.querySelector('[data-alm-class-modal]'),
+    classModalBody: root.querySelector('[data-alm-class-modal-body]'),
+    closeClassModalBtn: root.querySelector('[data-alm-close-class-modal]'),
     hFilterErr: root.querySelector('[data-alm-h-filter-err]'),
     hFilterHint: root.querySelector('[data-alm-h-filter-hint]'),
     hResetBtn: root.querySelector('[data-alm-h-reset]'),
@@ -1164,6 +1375,8 @@ export async function renderModule(pane, ctx = {}) {
     hTitleSaveBtn: root.querySelector('[data-alm-h-title-save]'),
     hSevSummary: root.querySelector('[data-alm-h-sev-summary]'),
     hScopeChips: root.querySelector('[data-alm-h-scope-chips]'),
+    hDynHost: root.querySelector('[data-alm-dyn-report-host]'),
+    hHead: root.querySelector('[data-alm-h-head]'),
     hBody: root.querySelector('[data-alm-h-body]'),
     hPagerInfo: root.querySelector('[data-alm-h-pager-info]'),
     hPage: root.querySelector('[data-alm-h-page]'),
@@ -1329,6 +1542,8 @@ export async function renderModule(pane, ctx = {}) {
     if (draftToMs !== a.toMs) return true;
     if (d.q.trim() !== a.q) return true;
     if (d.severity !== a.severity) return true;
+    if (d.alarmType !== a.alarmType) return true;
+    if (d.alarmClass !== a.alarmClass) return true;
     if (d.state !== a.state) return true;
     return false;
   }
@@ -1508,6 +1723,8 @@ export async function renderModule(pane, ctx = {}) {
       fromMs: state.historyApplied.fromMs,
       toMs: state.historyApplied.toMs,
       severity: state.historyApplied.severity,
+      alarmType: state.historyApplied.alarmType,
+      alarmClass: state.historyApplied.alarmClass,
       state: state.historyApplied.state,
     });
     const clean = sanitizeReportTitle(rawAuto) || `${getActiveProjectDisplayName()} - Alarm History Report`;
@@ -1553,7 +1770,9 @@ export async function renderModule(pane, ctx = {}) {
     if (title) {
       qs.set('title', title);
     }
-    if (a.severity) qs.set('severity', a.severity);
+    if (a.severity) qs.set('priority', a.severity);
+    if (a.alarmType) qs.set('alarmType', a.alarmType);
+    if (a.alarmClass) qs.set('alarmClass', a.alarmClass);
     if (a.q) qs.set('q', a.q);
     if (a.deviceIds.length > 0) qs.set('deviceIds', a.deviceIds.join(','));
     if (a.tags.length > 0) qs.set('tags', a.tags.join(','));
@@ -1616,7 +1835,7 @@ export async function renderModule(pane, ctx = {}) {
     refs.actNext.disabled = data.page >= data.totalPages;
 
     if (!data.items || !data.items.length) {
-      refs.actBody.innerHTML = '<tr><td colspan="10"><div class="alm-empty">No active or shelved alarms triggered.</div></td></tr>';
+      refs.actBody.innerHTML = '<tr><td colspan="12"><div class="alm-empty">No active or shelved alarms triggered.</div></td></tr>';
       return;
     }
 
@@ -1643,9 +1862,11 @@ export async function renderModule(pane, ctx = {}) {
 
       return `
         <tr>
-          <td>${severityChip(ev.severity)}</td>
+          <td>${severityChip(ev.priority || ev.severity)}</td>
+          <td>${renderAlarmTypeChip(ev.alarmType)}</td>
+          <td>${renderAlarmClassChip({ alarmClass: ev.alarmClass, alarmClassName: ev.alarmClassName, alarmClassColor: ev.alarmClassColor, classes: state.alarmClasses })}</td>
           <td>${stateChip(ev.state, ev.shelvedUntilMs)}</td>
-          <td><strong>${escHtml(ev.ruleName)}</strong></td>
+          <td><strong>${escHtml(ev.alarmName || ev.ruleName)}</strong></td>
           <td><code>${escHtml(ev.tagName)}</code></td>
           <td>${escHtml(ev.deviceName || '—')}</td>
           <td class="num-col num">${escHtml(liveText)}</td>
@@ -1669,7 +1890,7 @@ export async function renderModule(pane, ctx = {}) {
   function renderRules(data) {
     state.lastRulesData = data;
     state.rulesQuery.page = data.page;
-    const range = `Showing ${data.startIndex}–${data.endIndex} of ${data.total} rules`;
+    const range = `Showing ${data.startIndex}–${data.endIndex} of ${data.total} alarms`;
     refs.rulesRange.textContent = range;
     refs.rlPagerInfo.textContent = range;
     refs.rlPage.textContent = `Page ${data.page} / ${data.totalPages}`;
@@ -1684,7 +1905,7 @@ export async function renderModule(pane, ctx = {}) {
     updateBulkButtons();
 
     if (!data.items || !data.items.length) {
-      refs.rlBody.innerHTML = '<tr><td colspan="9"><div class="alm-empty">No alarm rules configured yet. Author a rule above using your project\'s registered tags.</div></td></tr>';
+      refs.rlBody.innerHTML = '<tr><td colspan="11"><div class="alm-empty">No alarms configured yet. Author an alarm above using your project\'s registered tags.</div></td></tr>';
       return;
     }
 
@@ -1694,8 +1915,10 @@ export async function renderModule(pane, ctx = {}) {
         <tr>
           <td style="text-align:center;"><input type="checkbox" data-alm-rl-cb="${escHtml(r.id)}" ${checked} /></td>
           <td>${r.enabled ? '<span class="chip ok">ENABLED</span>' : '<span class="chip">DRAFT</span>'}</td>
-          <td>${severityChip(r.severity)}</td>
-          <td><strong>${escHtml(r.name)}</strong></td>
+          <td>${severityChip(r.priority || r.severity)}</td>
+          <td>${renderAlarmTypeChip(r.alarmType)}</td>
+          <td>${renderAlarmClassChip({ alarmClass: r.alarmClass, alarmClassName: r.alarmClassName, alarmClassColor: r.alarmClassColor, classes: state.alarmClasses })}</td>
+          <td><strong>${escHtml(r.alarmName || r.name)}</strong></td>
           <td><code>${escHtml(r.tagName)}</code></td>
           <td class="num">${escHtml(r.thresholdText || `${r.operator} ${r.threshold}`)}</td>
           <td class="num-col num">${Number(r.delaySeconds || 0)}s</td>
@@ -1739,7 +1962,14 @@ export async function renderModule(pane, ctx = {}) {
     }
 
     if (a.severity) {
-      chips.push(`<span class="chip">Severity: ${escHtml(a.severity.toUpperCase())}</span>`);
+      chips.push(`<span class="chip">Priority: ${escHtml(a.severity.toUpperCase())}</span>`);
+    }
+    if (a.alarmType) {
+      chips.push(`<span class="chip">Type: ${escHtml(a.alarmType.charAt(0).toUpperCase() + a.alarmType.slice(1))}</span>`);
+    }
+    if (a.alarmClass) {
+      const clsObj = state.alarmClasses.find((c) => String(c.id).toLowerCase() === String(a.alarmClass).toLowerCase());
+      chips.push(`<span class="chip">Class: ${escHtml(clsObj?.name || a.alarmClass)}</span>`);
     }
     if (a.q) {
       chips.push(`<span class="chip">Search: ${escHtml(a.q)}</span>`);
@@ -1782,30 +2012,75 @@ export async function renderModule(pane, ctx = {}) {
     `;
     renderHistoryScopeChips();
 
-    if (!data?.items || !data.items.length) {
-      refs.hBody.innerHTML = '<tr><td colspan="10"><div class="alm-empty">No alarm events match the current report filter.</div></td></tr>';
-      return;
+    if (refs.hHead) {
+      refs.hHead.innerHTML = renderDynamicPreviewHeaderHtml({
+        mode: state.reportMode,
+        columns: state.reportColumns,
+      });
     }
+    refs.hBody.innerHTML = renderDynamicPreviewRowsHtml({
+      events: data?.items || [],
+      mode: state.reportMode,
+      columns: state.reportColumns,
+      alarmClasses: state.alarmClasses,
+      formatDateTime,
+      formatDuration,
+      renderPriorityChip: severityChip,
+      renderAlarmTypeChip,
+      renderAlarmClassChip,
+      stateChip,
+    });
+  }
 
-    refs.hBody.innerHTML = data.items.map((ev) => {
-      const auditStr = ev.ackBy
-        ? `${ev.ackBy}: ${ev.ackComment || ''}`
-        : (ev.shelveComment ? `Shelve: ${ev.shelveComment}` : '—');
-      return `
-        <tr>
-          <td class="ts">${escHtml(formatDateTime(ev.raisedAtMs))}</td>
-          <td class="ts">${escHtml(formatDateTime(ev.clearedAtMs))}</td>
-          <td class="num-col num">${escHtml(formatDuration(ev.raisedAtMs, ev.clearedAtMs))}</td>
-          <td>${severityChip(ev.severity)}</td>
-          <td>${stateChip(ev.state, ev.shelvedUntilMs)}</td>
-          <td>${escHtml(ev.ruleName)}</td>
-          <td><code>${escHtml(ev.tagName)}</code></td>
-          <td>${escHtml(ev.deviceName || '—')}</td>
-          <td class="num-col num">${escHtml(ev.triggerValue ?? '—')} (${escHtml(ev.thresholdText || '')})</td>
-          <td><div class="alm-audit-note" title="${escHtml(auditStr)}">${escHtml(auditStr)}</div></td>
-        </tr>
-      `;
-    }).join('');
+  function renderDynamicReportPanel() {
+    if (!refs.hDynHost) return;
+    refs.hDynHost.innerHTML = renderDynamicReportPanelHtml({
+      mode: state.reportMode,
+      columns: state.reportColumns,
+      templates: state.reportTemplates,
+      selectedTemplateId: state.selectedReportTemplateId,
+      templateNameInput: state.reportTemplateNameInput,
+      error: state.reportDesignerError,
+      busy: state.reportDesignerBusy,
+    });
+  }
+
+  function refreshHistoryPreviewTable() {
+    if (refs.hHead) {
+      refs.hHead.innerHTML = renderDynamicPreviewHeaderHtml({
+        mode: state.reportMode,
+        columns: state.reportColumns,
+      });
+    }
+    if (state.lastHistoryData) {
+      refs.hBody.innerHTML = renderDynamicPreviewRowsHtml({
+        events: state.lastHistoryData?.items || [],
+        mode: state.reportMode,
+        columns: state.reportColumns,
+        alarmClasses: state.alarmClasses,
+        formatDateTime,
+        formatDuration,
+        renderPriorityChip: severityChip,
+        renderAlarmTypeChip,
+        renderAlarmClassChip,
+        stateChip,
+      });
+    }
+  }
+
+  async function loadReportTemplates() {
+    if (!state.projectId) return;
+    try {
+      const data = await apiJson(`/report-templates?projectId=${encodeURIComponent(state.projectId)}`);
+      if (!state.mounted) return;
+      state.reportTemplates = Array.isArray(data?.items) ? data.items : [];
+      if (state.selectedReportTemplateId && !state.reportTemplates.some((t) => t.id === state.selectedReportTemplateId)) {
+        state.selectedReportTemplateId = '';
+      }
+      renderDynamicReportPanel();
+    } catch {
+      renderDynamicReportPanel();
+    }
   }
 
   // ---- Rule Authoring Helpers (Tab 2 — 100% Intact) ----
@@ -1853,25 +2128,111 @@ export async function renderModule(pane, ctx = {}) {
     if (!isNumeric && ORDERED_OPS.has(refs.fOp.value)) {
       refs.fOp.value = '==';
     }
+    if (!state.editingRuleId && (dt === 'boolean' || dt === 'bool' || dt === 'bit' || dt === 'coil')) {
+      refs.fType.value = 'discrete';
+      syncFormByAlarmType();
+    }
+  }
+
+  function syncAlarmClassDropdowns(preserveFormClass = '') {
+    const curForm = preserveFormClass || refs.fClass.value || 'error';
+    const curAct = state.activeQuery.alarmClass || refs.actClass.value || '';
+    const curRl = state.rulesQuery.alarmClass || refs.rlClass.value || '';
+    const curHist = state.historyDraft.alarmClass || refs.hClass.value || '';
+
+    refs.fClass.innerHTML = renderAlarmClassOptionsHtml(state.alarmClasses, curForm);
+    if (!state.alarmClasses.some((c) => c.id === refs.fClass.value)) {
+      refs.fClass.value = state.alarmClasses[0]?.id || 'error';
+    }
+
+    refs.actClass.innerHTML = renderAlarmClassOptionsHtml(state.alarmClasses, curAct, { includeAllLabel: 'All Classes' });
+    refs.rlClass.innerHTML = renderAlarmClassOptionsHtml(state.alarmClasses, curRl, { includeAllLabel: 'All Classes' });
+    refs.hClass.innerHTML = renderAlarmClassOptionsHtml(state.alarmClasses, curHist, { includeAllLabel: 'All Classes' });
+  }
+
+  function syncFormByAlarmType() {
+    const t = String(refs.fType.value || 'analog').toLowerCase();
+    if (t === 'discrete') {
+      if (ORDERED_OPS.has(refs.fOp.value)) {
+        refs.fOp.value = '==';
+      }
+      refs.fThreshold.placeholder = 'e.g. true or 1';
+    } else if (t === 'analog') {
+      refs.fThreshold.placeholder = 'e.g. 85';
+    } else {
+      refs.fThreshold.placeholder = 'e.g. 1 or FAULT';
+    }
+  }
+
+  function syncAckPolicyFromSelectedClass() {
+    const cid = String(refs.fClass.value || '').toLowerCase();
+    const cls = state.alarmClasses.find((c) => String(c.id || '').toLowerCase() === cid);
+    if (cls) {
+      refs.fAck.checked = cls.acknowledgeRequired !== false;
+    }
+  }
+
+  function renderAddClassModal() {
+    if (!refs.classModalBody) return;
+    refs.classModalBody.innerHTML = renderAddAlarmClassModalBodyHtml({
+      classes: state.alarmClasses,
+      error: state.classModalError,
+      busy: state.classModalBusy,
+    });
+  }
+
+  function openAddClassModal() {
+    state.classModalOpen = true;
+    state.classModalError = '';
+    renderAddClassModal();
+    refs.classModal.classList.add('open');
+    refs.classModal.setAttribute('aria-hidden', 'false');
+    const nameInput = refs.classModalBody.querySelector('[data-alm-cls-name]');
+    try { nameInput?.focus({ preventScroll: true }); } catch {}
+  }
+
+  function closeAddClassModal() {
+    state.classModalOpen = false;
+    state.classModalError = '';
+    refs.classModal.classList.remove('open');
+    refs.classModal.setAttribute('aria-hidden', 'true');
+  }
+
+  async function loadAlarmClasses(preserveFormClass = '') {
+    if (!state.projectId) return;
+    try {
+      const data = await apiJson(`/classes?projectId=${encodeURIComponent(state.projectId)}`);
+      if (!state.mounted) return;
+      if (Array.isArray(data?.items) && data.items.length > 0) {
+        state.alarmClasses = data.items;
+      }
+      syncAlarmClassDropdowns(preserveFormClass);
+      if (state.classModalOpen) renderAddClassModal();
+    } catch {
+      // Keep built-in fallback classes visible
+      syncAlarmClassDropdowns(preserveFormClass);
+    }
   }
 
   function resetRuleForm() {
     state.editingRuleId = null;
-    refs.formTitle.textContent = 'Author Alarm Rule (Draft by Default)';
-    refs.fSubmit.textContent = 'Create Rule (Draft)';
+    refs.formTitle.textContent = 'Author Alarm (Draft by Default)';
+    refs.fSubmit.textContent = 'Create Alarm (Draft)';
     refs.fCancel.style.display = 'none';
     refs.ruleForm.reset();
     refs.fSev.value = 'high';
-    refs.fDeadband.value = '0';
+    refs.fType.value = 'analog';
+    refs.fClass.value = 'error';
     refs.fDelay.value = '0';
     refs.fAck.checked = true;
+    syncFormByAlarmType();
     populateTagDropdown();
   }
 
   function loadRuleIntoForm(rule) {
     state.editingRuleId = rule.id;
-    refs.formTitle.textContent = `Edit Alarm Rule: ${rule.name}`;
-    refs.fSubmit.textContent = 'Save Rule Changes';
+    refs.formTitle.textContent = `Edit Alarm: ${rule.alarmName || rule.name}`;
+    refs.fSubmit.textContent = 'Save Alarm Changes';
     refs.fCancel.style.display = 'inline-flex';
     refs.fDevice.value = rule.deviceId || '';
     populateTagDropdown(rule.tagName);
@@ -1881,12 +2242,15 @@ export async function renderModule(pane, ctx = {}) {
     }
     refs.fOp.value = rule.operator || '>';
     refs.fThreshold.value = rule.threshold !== null && rule.threshold !== undefined ? String(rule.threshold) : '';
-    refs.fSev.value = rule.severity || 'high';
-    refs.fDeadband.value = String(rule.deadband ?? 0);
+    refs.fSev.value = rule.priority || rule.severity || 'high';
+    refs.fType.value = rule.alarmType || 'analog';
+    syncAlarmClassDropdowns(rule.alarmClass || 'error');
+    refs.fClass.value = rule.alarmClass || 'error';
     refs.fDelay.value = String(rule.delaySeconds ?? 0);
-    refs.fName.value = rule.name || '';
+    refs.fName.value = rule.alarmName || rule.name || '';
     refs.fAck.checked = Boolean(rule.acknowledgeRequired);
     updateTagTypeConstraints();
+    syncFormByAlarmType();
     refs.ruleForm.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -1950,11 +2314,13 @@ export async function renderModule(pane, ctx = {}) {
           limit: String(state.activeQuery.limit),
         });
         if (state.activeQuery.q) qs.set('q', state.activeQuery.q);
-        if (state.activeQuery.severity) qs.set('severity', state.activeQuery.severity);
+        if (state.activeQuery.severity) qs.set('priority', state.activeQuery.severity);
+        if (state.activeQuery.alarmType) qs.set('alarmType', state.activeQuery.alarmType);
+        if (state.activeQuery.alarmClass) qs.set('alarmClass', state.activeQuery.alarmClass);
         const evData = await apiJson(`/events?${qs.toString()}`);
         if (state.mounted) renderActiveEvents(evData);
       } else if (state.activeTab === 'rules') {
-        // On SSE events while on Rules tab, refresh rules table when RULES_CHANGED (or on manual/non-SSE load)
+        // On SSE events while on Alarms tab, refresh alarms table when RULES_CHANGED (or on manual/non-SSE load)
         if (!fromSse || forceRules) {
           const qs = new URLSearchParams({
             projectId: state.projectId,
@@ -1962,7 +2328,9 @@ export async function renderModule(pane, ctx = {}) {
             limit: String(state.rulesQuery.limit),
           });
           if (state.rulesQuery.q) qs.set('q', state.rulesQuery.q);
-          if (state.rulesQuery.severity) qs.set('severity', state.rulesQuery.severity);
+          if (state.rulesQuery.severity) qs.set('priority', state.rulesQuery.severity);
+          if (state.rulesQuery.alarmType) qs.set('alarmType', state.rulesQuery.alarmType);
+          if (state.rulesQuery.alarmClass) qs.set('alarmClass', state.rulesQuery.alarmClass);
           if (state.rulesQuery.enabled !== '') qs.set('enabled', state.rulesQuery.enabled);
           const rlData = await apiJson(`/rules?${qs.toString()}`);
           if (state.mounted) renderRules(rlData);
@@ -2066,7 +2434,13 @@ export async function renderModule(pane, ctx = {}) {
         const reason = String(
           payload?.action || payload?.reason || payload?.type || payload?.event || payload?.kind || ''
         ).toUpperCase();
-        const isRulesChanged = reason === 'RULES_CHANGED' || payload?.rulesChanged === true;
+        if (reason === 'CLASSES_CHANGED') {
+          void loadAlarmClasses();
+        }
+        if (reason === 'REPORT_TEMPLATES_CHANGED') {
+          void loadReportTemplates();
+        }
+        const isRulesChanged = reason === 'RULES_CHANGED' || reason === 'CLASSES_CHANGED' || payload?.rulesChanged === true;
         void loadSummaryAndActiveTab({ fromSse: true, rulesChanged: isRulesChanged });
       });
 
@@ -2121,6 +2495,8 @@ export async function renderModule(pane, ctx = {}) {
       toMs,
       q: state.historyDraft.q.trim(),
       severity: state.historyDraft.severity,
+      alarmType: state.historyDraft.alarmType,
+      alarmClass: state.historyDraft.alarmClass,
       state: state.historyDraft.state || 'history',
       page: 1,
       limit: Number(state.historyDraft.limit || 50),
@@ -2143,6 +2519,8 @@ export async function renderModule(pane, ctx = {}) {
       toLocal: '',
       q: '',
       severity: '',
+      alarmType: '',
+      alarmClass: '',
       state: 'history',
       limit: 50,
     };
@@ -2155,6 +2533,8 @@ export async function renderModule(pane, ctx = {}) {
     refs.hTo.value = '';
     refs.hQ.value = '';
     refs.hSev.value = '';
+    refs.hType.value = '';
+    refs.hClass.value = '';
     refs.hState.value = 'history';
     refs.hLimit.value = '50';
 
@@ -2168,6 +2548,8 @@ export async function renderModule(pane, ctx = {}) {
       toMs: null,
       q: '',
       severity: '',
+      alarmType: '',
+      alarmClass: '',
       state: 'history',
       page: 1,
       limit: 50,
@@ -2198,18 +2580,45 @@ export async function renderModule(pane, ctx = {}) {
     if (!state.projectId || state.exportingFormat) return;
     const format = resolveExportFormat(rawFormat);
     const title = getEffectiveExportTitle();
-    const qs = buildHistoryQueryParams({ includePagination: false, format, title });
-    const exportUrl = `${state.apiBase}/events/export?${qs.toString()}`;
+    const isManual = state.reportMode === 'manual';
 
     setExportButtonsState(format);
     showFeedback('', '');
 
     try {
-      const res = await fetch(exportUrl, {
-        method: 'GET',
-        credentials: 'same-origin',
-        cache: 'no-store',
-      });
+      let res;
+      if (isManual) {
+        const a = state.historyApplied;
+        res = await fetch(`${state.apiBase}/events/export`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            projectId: state.projectId,
+            format,
+            title,
+            reportMode: 'manual',
+            columns: state.reportColumns,
+            state: a.state || 'history',
+            priority: a.severity || '',
+            alarmType: a.alarmType || '',
+            alarmClass: a.alarmClass || '',
+            q: a.q || '',
+            deviceIds: a.deviceIds,
+            tags: a.tags,
+            fromMs: Number.isFinite(a.fromMs) ? a.fromMs : '',
+            toMs: Number.isFinite(a.toMs) ? a.toMs : '',
+          }),
+        });
+      } else {
+        const qs = buildHistoryQueryParams({ includePagination: false, format, title });
+        res = await fetch(`${state.apiBase}/events/export?${qs.toString()}`, {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+        });
+      }
       if (!state.mounted) return;
 
       if (!res.ok) {
@@ -2297,6 +2706,16 @@ export async function renderModule(pane, ctx = {}) {
     state.activeQuery.page = 1;
     void loadSummaryAndActiveTab();
   });
+  refs.actType.addEventListener('change', () => {
+    state.activeQuery.alarmType = refs.actType.value;
+    state.activeQuery.page = 1;
+    void loadSummaryAndActiveTab();
+  });
+  refs.actClass.addEventListener('change', () => {
+    state.activeQuery.alarmClass = refs.actClass.value;
+    state.activeQuery.page = 1;
+    void loadSummaryAndActiveTab();
+  });
   refs.actPrev.addEventListener('click', () => {
     if (state.activeQuery.page > 1) {
       state.activeQuery.page -= 1;
@@ -2315,6 +2734,72 @@ export async function renderModule(pane, ctx = {}) {
   refs.reloadTagsBtn.addEventListener('click', () => void loadProjectTags());
   refs.fDevice.addEventListener('change', () => populateTagDropdown());
   refs.fTag.addEventListener('change', () => updateTagTypeConstraints());
+  refs.fType.addEventListener('change', () => syncFormByAlarmType());
+  refs.fClass.addEventListener('change', () => syncAckPolicyFromSelectedClass());
+  refs.openAddClassBtn.addEventListener('click', () => openAddClassModal());
+  refs.closeClassModalBtn.addEventListener('click', () => closeAddClassModal());
+  refs.classModal.addEventListener('click', (e) => {
+    if (e.target === refs.classModal) closeAddClassModal();
+  });
+  refs.classModalBody.addEventListener('submit', async (e) => {
+    const form = e.target.closest('[data-alm-add-class-form]');
+    if (!form || state.classModalBusy) return;
+    e.preventDefault();
+    const name = form.querySelector('[data-alm-cls-name]')?.value?.trim() || '';
+    const color = form.querySelector('[data-alm-cls-color]')?.value || 'info';
+    const acknowledgeRequired = Boolean(form.querySelector('[data-alm-cls-ack]')?.checked);
+    state.classModalBusy = true;
+    state.classModalError = '';
+    renderAddClassModal();
+    try {
+      const res = await apiJson('/classes', {
+        method: 'POST',
+        body: JSON.stringify({
+          projectId: state.projectId,
+          name,
+          color,
+          acknowledgeRequired,
+          actor: state.actor,
+        }),
+      });
+      if (Array.isArray(res?.items)) state.alarmClasses = res.items;
+      const newClassId = res?.alarmClass?.id || '';
+      syncAlarmClassDropdowns(newClassId);
+      if (newClassId) {
+        refs.fClass.value = newClassId;
+        syncAckPolicyFromSelectedClass();
+      }
+      state.classModalBusy = false;
+      closeAddClassModal();
+      showFeedback('ok', `Added alarm class "${res?.alarmClass?.name || name}".`);
+    } catch (err) {
+      state.classModalBusy = false;
+      state.classModalError = err?.message || 'Failed to add alarm class.';
+      renderAddClassModal();
+    }
+  });
+  refs.classModalBody.addEventListener('click', async (e) => {
+    const delClassBtn = e.target.closest('[data-alm-del-class]');
+    if (!delClassBtn || state.classModalBusy) return;
+    const classId = delClassBtn.dataset.almDelClass;
+    state.classModalBusy = true;
+    state.classModalError = '';
+    renderAddClassModal();
+    try {
+      const res = await apiJson(`/classes/${encodeURIComponent(classId)}?projectId=${encodeURIComponent(state.projectId)}&actor=${encodeURIComponent(state.actor)}`, {
+        method: 'DELETE',
+      });
+      if (Array.isArray(res?.items)) state.alarmClasses = res.items;
+      syncAlarmClassDropdowns();
+      state.classModalBusy = false;
+      renderAddClassModal();
+      showFeedback('ok', 'Custom alarm class removed.');
+    } catch (err) {
+      state.classModalBusy = false;
+      state.classModalError = err?.message || 'Failed to remove alarm class.';
+      renderAddClassModal();
+    }
+  });
   refs.fCancel.addEventListener('click', () => resetRuleForm());
 
   refs.ruleForm.addEventListener('submit', async (e) => {
@@ -2331,9 +2816,13 @@ export async function renderModule(pane, ctx = {}) {
       operator: refs.fOp.value,
       threshold: refs.fThreshold.value.trim(),
       severity: refs.fSev.value,
-      deadband: refs.fDeadband.value === '' ? 0 : Number(refs.fDeadband.value),
+      priority: refs.fSev.value,
+      alarmType: refs.fType.value,
+      alarmClass: refs.fClass.value,
+      deadband: 0,
       delaySeconds: refs.fDelay.value === '' ? 0 : Number(refs.fDelay.value),
       name: refs.fName.value.trim(),
+      alarmName: refs.fName.value.trim(),
       acknowledgeRequired: refs.fAck.checked,
       actor: state.actor,
     };
@@ -2344,7 +2833,7 @@ export async function renderModule(pane, ctx = {}) {
           method: 'PUT',
           body: JSON.stringify(payload),
         });
-        showFeedback('ok', 'Alarm rule updated.');
+        showFeedback('ok', 'Alarm updated.');
       } else {
         // Explicit draft creation (enabled: false)
         payload.enabled = false;
@@ -2352,7 +2841,7 @@ export async function renderModule(pane, ctx = {}) {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        showFeedback('ok', 'Alarm rule created as DRAFT. Enable it when ready for live evaluation.');
+        showFeedback('ok', 'Alarm created as DRAFT. Enable it when ready for live evaluation.');
       }
       resetRuleForm();
       await loadSummaryAndActiveTab();
@@ -2370,6 +2859,16 @@ export async function renderModule(pane, ctx = {}) {
   });
   refs.rlSev.addEventListener('change', () => {
     state.rulesQuery.severity = refs.rlSev.value;
+    state.rulesQuery.page = 1;
+    void loadSummaryAndActiveTab();
+  });
+  refs.rlType.addEventListener('change', () => {
+    state.rulesQuery.alarmType = refs.rlType.value;
+    state.rulesQuery.page = 1;
+    void loadSummaryAndActiveTab();
+  });
+  refs.rlClass.addEventListener('change', () => {
+    state.rulesQuery.alarmClass = refs.rlClass.value;
     state.rulesQuery.page = 1;
     void loadSummaryAndActiveTab();
   });
@@ -2541,6 +3040,14 @@ export async function renderModule(pane, ctx = {}) {
     state.historyDraft.severity = refs.hSev.value;
     updateHistoryFilterHint();
   });
+  refs.hType.addEventListener('change', () => {
+    state.historyDraft.alarmType = refs.hType.value;
+    updateHistoryFilterHint();
+  });
+  refs.hClass.addEventListener('change', () => {
+    state.historyDraft.alarmClass = refs.hClass.value;
+    updateHistoryFilterHint();
+  });
   refs.hState.addEventListener('change', () => {
     state.historyDraft.state = refs.hState.value;
     updateHistoryFilterHint();
@@ -2592,6 +3099,239 @@ export async function renderModule(pane, ctx = {}) {
     });
   }
 
+  // Dynamic Report Builder (Auto / Manual columns, custom names, reorder, blank sign-off columns, saved templates)
+  if (refs.hDynHost) {
+    refs.hDynHost.addEventListener('input', (e) => {
+      const labelInput = e.target.closest('[data-alm-col-label]');
+      if (labelInput) {
+        const key = labelInput.dataset.almColLabel;
+        const col = state.reportColumns.find((c) => c.key === key);
+        if (col) {
+          col.label = labelInput.value;
+          if (refs.hHead) {
+            refs.hHead.innerHTML = renderDynamicPreviewHeaderHtml({
+              mode: state.reportMode,
+              columns: state.reportColumns,
+            });
+          }
+        }
+        return;
+      }
+      const tplNameInput = e.target.closest('[data-alm-tpl-name]');
+      if (tplNameInput) {
+        state.reportTemplateNameInput = tplNameInput.value;
+      }
+    });
+
+    refs.hDynHost.addEventListener('change', (e) => {
+      const tplSel = e.target.closest('[data-alm-tpl-select]');
+      if (!tplSel) return;
+      const tid = tplSel.value;
+      state.reportDesignerError = '';
+      if (!tid) {
+        state.selectedReportTemplateId = '';
+        state.reportTemplateNameInput = '';
+        renderDynamicReportPanel();
+        return;
+      }
+      const found = state.reportTemplates.find((t) => String(t.id) === String(tid));
+      if (found && Array.isArray(found.columns) && found.columns.length > 0) {
+        state.selectedReportTemplateId = found.id;
+        state.reportTemplateNameInput = found.name;
+        state.reportColumns = found.columns.map((c) => ({ ...c }));
+        state.reportMode = 'manual';
+        renderDynamicReportPanel();
+        refreshHistoryPreviewTable();
+      }
+    });
+
+    refs.hDynHost.addEventListener('click', async (e) => {
+      const modeBtn = e.target.closest('[data-alm-rep-mode]');
+      if (modeBtn) {
+        state.reportMode = modeBtn.dataset.almRepMode === 'manual' ? 'manual' : 'auto';
+        state.reportDesignerError = '';
+        renderDynamicReportPanel();
+        refreshHistoryPreviewTable();
+        return;
+      }
+
+      const toggleBtn = e.target.closest('[data-alm-col-toggle]');
+      if (toggleBtn) {
+        const key = toggleBtn.dataset.almColToggle;
+        const idx = state.reportColumns.findIndex((c) => c.key === key);
+        state.reportDesignerError = '';
+        if (idx >= 0) {
+          if (state.reportColumns.length <= 1) {
+            state.reportDesignerError = 'At least one column must remain selected.';
+            renderDynamicReportPanel();
+            return;
+          }
+          state.reportColumns.splice(idx, 1);
+        } else {
+          if (state.reportColumns.length >= 20) {
+            state.reportDesignerError = 'Manual report supports at most 20 columns.';
+            renderDynamicReportPanel();
+            return;
+          }
+          const meta = REPORT_FIELD_CATALOG.find((f) => f.key === key);
+          if (meta) {
+            state.reportColumns.push({
+              key: meta.key,
+              label: meta.defaultLabel,
+              kind: 'field',
+              defaultValue: '',
+            });
+          }
+        }
+        renderDynamicReportPanel();
+        refreshHistoryPreviewTable();
+        return;
+      }
+
+      const addBlankBtn = e.target.closest('[data-alm-blank-col-add]');
+      if (addBlankBtn) {
+        const blankInput = refs.hDynHost.querySelector('[data-alm-blank-col-name]');
+        const label = String(blankInput?.value || '').trim();
+        if (!label) {
+          state.reportDesignerError = 'Enter a header name for the blank sign-off column.';
+          renderDynamicReportPanel();
+          return;
+        }
+        if (state.reportColumns.length >= 20) {
+          state.reportDesignerError = 'Manual report supports at most 20 columns.';
+          renderDynamicReportPanel();
+          return;
+        }
+        const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+        if (!slug) {
+          state.reportDesignerError = 'Blank column name must include at least one letter or digit.';
+          renderDynamicReportPanel();
+          return;
+        }
+        const key = `blank_${slug}`;
+        if (state.reportColumns.some((c) => c.key === key)) {
+          state.reportDesignerError = `Column "${label}" is already in this report.`;
+          renderDynamicReportPanel();
+          return;
+        }
+        state.reportDesignerError = '';
+        state.reportColumns.push({ key, label, kind: 'blank', defaultValue: '' });
+        renderDynamicReportPanel();
+        refreshHistoryPreviewTable();
+        return;
+      }
+
+      const upBtn = e.target.closest('[data-alm-col-up]');
+      if (upBtn) {
+        const idx = state.reportColumns.findIndex((c) => c.key === upBtn.dataset.almColUp);
+        if (idx > 0) {
+          const tmp = state.reportColumns[idx - 1];
+          state.reportColumns[idx - 1] = state.reportColumns[idx];
+          state.reportColumns[idx] = tmp;
+          renderDynamicReportPanel();
+          refreshHistoryPreviewTable();
+        }
+        return;
+      }
+
+      const downBtn = e.target.closest('[data-alm-col-down]');
+      if (downBtn) {
+        const idx = state.reportColumns.findIndex((c) => c.key === downBtn.dataset.almColDown);
+        if (idx >= 0 && idx < state.reportColumns.length - 1) {
+          const tmp = state.reportColumns[idx + 1];
+          state.reportColumns[idx + 1] = state.reportColumns[idx];
+          state.reportColumns[idx] = tmp;
+          renderDynamicReportPanel();
+          refreshHistoryPreviewTable();
+        }
+        return;
+      }
+
+      const rmBtn = e.target.closest('[data-alm-col-remove]');
+      if (rmBtn) {
+        if (state.reportColumns.length <= 1) {
+          state.reportDesignerError = 'At least one column must remain selected.';
+          renderDynamicReportPanel();
+          return;
+        }
+        state.reportColumns = state.reportColumns.filter((c) => c.key !== rmBtn.dataset.almColRemove);
+        state.reportDesignerError = '';
+        renderDynamicReportPanel();
+        refreshHistoryPreviewTable();
+        return;
+      }
+
+      const resetBtn = e.target.closest('[data-alm-tpl-reset]');
+      if (resetBtn) {
+        state.reportColumns = getDefaultManualReportColumns();
+        state.selectedReportTemplateId = '';
+        state.reportTemplateNameInput = '';
+        state.reportDesignerError = '';
+        renderDynamicReportPanel();
+        refreshHistoryPreviewTable();
+        return;
+      }
+
+      const saveTplBtn = e.target.closest('[data-alm-tpl-save]');
+      if (saveTplBtn && !state.reportDesignerBusy) {
+        const name = String(state.reportTemplateNameInput || '').trim();
+        if (!name) {
+          state.reportDesignerError = 'Enter a Template Name before saving.';
+          renderDynamicReportPanel();
+          return;
+        }
+        state.reportDesignerBusy = true;
+        state.reportDesignerError = '';
+        renderDynamicReportPanel();
+        try {
+          const res = await apiJson('/report-templates', {
+            method: 'POST',
+            body: JSON.stringify({
+              projectId: state.projectId,
+              id: state.selectedReportTemplateId || undefined,
+              name,
+              columns: state.reportColumns,
+              actor: state.actor,
+            }),
+          });
+          if (Array.isArray(res?.items)) state.reportTemplates = res.items;
+          state.selectedReportTemplateId = res?.template?.id || '';
+          state.reportTemplateNameInput = res?.template?.name || name;
+          state.reportDesignerBusy = false;
+          renderDynamicReportPanel();
+          showFeedback('ok', `Saved report template "${state.reportTemplateNameInput}".`);
+        } catch (err) {
+          state.reportDesignerBusy = false;
+          state.reportDesignerError = err?.message || 'Failed to save report template.';
+          renderDynamicReportPanel();
+        }
+        return;
+      }
+
+      const delTplBtn = e.target.closest('[data-alm-tpl-del]');
+      if (delTplBtn && !state.reportDesignerBusy && state.selectedReportTemplateId) {
+        state.reportDesignerBusy = true;
+        state.reportDesignerError = '';
+        renderDynamicReportPanel();
+        try {
+          const res = await apiJson(`/report-templates/${encodeURIComponent(state.selectedReportTemplateId)}?projectId=${encodeURIComponent(state.projectId)}&actor=${encodeURIComponent(state.actor)}`, {
+            method: 'DELETE',
+          });
+          if (Array.isArray(res?.items)) state.reportTemplates = res.items;
+          state.selectedReportTemplateId = '';
+          state.reportTemplateNameInput = '';
+          state.reportDesignerBusy = false;
+          renderDynamicReportPanel();
+          showFeedback('ok', 'Report template deleted.');
+        } catch (err) {
+          state.reportDesignerBusy = false;
+          state.reportDesignerError = err?.message || 'Failed to delete report template.';
+          renderDynamicReportPanel();
+        }
+      }
+    });
+  }
+
   // Close open multi-select popovers on outside click / Escape
   state.docClickHandler = (e) => {
     if (!state.mounted || !state.openPopover) return;
@@ -2600,9 +3340,15 @@ export async function renderModule(pane, ctx = {}) {
     }
   };
   state.docKeyHandler = (e) => {
-    if (!state.mounted || !state.openPopover) return;
+    if (!state.mounted) return;
     if (e.key === 'Escape') {
-      setOpenPopover(null);
+      if (state.classModalOpen) {
+        closeAddClassModal();
+        return;
+      }
+      if (state.openPopover) {
+        setOpenPopover(null);
+      }
     }
   };
   if (typeof document !== 'undefined') {
@@ -2739,6 +3485,7 @@ export async function renderModule(pane, ctx = {}) {
   // Generate initial auto report title and render initial live status
   regenerateHistoryAutoTitle();
   renderHistoryScopeChips();
+  renderDynamicReportPanel();
   updateHistoryFilterHint();
   renderLiveStatusBadge();
 
@@ -2752,7 +3499,7 @@ export async function renderModule(pane, ctx = {}) {
     window.addEventListener('ngx-alarms-mutated', state.externalMutationHandler);
   }
 
-  await Promise.all([loadProjectTags(), loadSummaryAndActiveTab()]);
+  await Promise.all([loadAlarmClasses(), loadReportTemplates(), loadProjectTags(), loadSummaryAndActiveTab()]);
   connectEventSource();
   scheduleFallbackTimer();
 }
